@@ -10,6 +10,7 @@ must match `src/version.js` (D-007).
 - On your turn, move and act in either order, and undo a move until you act.
 - High ground hits harder, and so does striking from the side or behind.
 - Foes think for themselves and fight back.
+- Archers shoot from 2 to 4 tiles away, but can't hit someone right next to them.
 - A short scene before the battle and after it.
 - Plays with touch, mouse or keyboard; turn the camera with Q and E.
 - All names and story are placeholders until the real story arrives.

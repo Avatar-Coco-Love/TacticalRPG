@@ -20,15 +20,16 @@ playtest), then plan stage 0.2 with the owner. Options to offer:
 - Whether to make the repo public so GitHub Pages can host it (Q-007).
 
 ## Stage 0.1: the first battle
-- [x] Rules for the first battle (D-008 to D-012)
-- [x] Data: tiles, map, classes, abilities, battle, placeholder story
+- [x] Rules for the first battle (D-008 to D-013, D-015)
+- [x] Data: tiles, map, classes, abilities, battle, placeholder story;
+  `npm test` names the file and id of any bad reference
 - [ ] 3D view of the height map and units
 - [ ] HUD: turn order, unit info, action menu
-- [ ] Enemy AI
+- [x] Enemy AI (`src/core/ai.js`), balance by AI vs AI (D-014)
 - [ ] Intro and victory scenes
 - [ ] Smoke test (headless browser)
 - [ ] Playtest page
 
 ## Log (last 3)
-- **2026-12-16, 0.1.0, The first battle.** D-001 to D-013. The project
+- **2026-12-16, 0.1.0, The first battle.** D-001 to D-015. The project
   starts: docs, rules, data and the first 3D battle.

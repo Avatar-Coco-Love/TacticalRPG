@@ -49,3 +49,10 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
 - **D-013 Facing is automatic:** a unit turns toward where it moved and
   toward whom it acts on. Choosing facing at the end of a turn is open
   (Q-001).
+- **D-014 Balance tuned by AI against AI.** The first battle was played
+  AI vs AI over 200 seeds: heroes win about 56%, in about 25 turns. To get
+  there: healer hp 30, def 5, mag 12; brute hp 46, atk 15, def 6. Numbers
+  are Claude's picks; the owner's playtest can move them.
+- **D-015 The archer has only Shoot** (range 2 to 4), so it can't hit a
+  foe right next to it. A deliberate weakness: archers must keep their
+  distance. Open to change (for example, a weak close attack).

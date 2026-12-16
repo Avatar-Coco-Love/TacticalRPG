@@ -17,33 +17,44 @@ model, font or sound files: everything is built in code.
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
 - `src/main.js`: the controller that joins them (modes, input, animation order).
-- `tests/`: `node --test` unit tests. `tools/smoke.cjs`: headless Chromium check.
+- `tests/`: unit tests, run by `npm test` (`node --test "tests/*.test.js"`). `tools/smoke.cjs`: headless Chromium check.
 
 ## Core API (`src/core/battle.js`)
 
 State is one plain object (JSON-safe):
-`{ seed, rng, map, units, round, order, turnIndex, turn, outcome, log }`.
-`turn = { unitId, moved, acted, from: {x, y, facing} }`. `outcome` is
-`null`, `'win'` or `'lose'`. Each unit:
+`{ seed, rng, map, units, round, order, turnIndex, turn, outcome, log, battleId }`.
+`turn = { unitId, moved, acted, from: {x, y, facing} }`, or `null` once the
+battle is over. `outcome` is `null`, `'win'` or `'lose'`; it is set only
+inside `endTurn`. Each unit:
 `{ id, name, team: 'hero'|'foe', cls, x, y, facing, hp, maxHp, atk, def, mag, move, jump, speed, abilities }`.
+Heroes take their character id; foes are `foe1`, `foe2`, ... Facing is
+`0` south (+y), `1` east, `2` north, `3` west.
 A unit with `hp <= 0` is down: it stays in `units`, takes no turns, blocks nothing.
 
 - `createBattle(battleId, seed)` → state, first turn already begun.
-- `currentUnit(state)`
-- `reachable(state, unit)` → array of `{ x, y, cost, path: [[x,y],...] }` (not the start tile).
+- `currentUnit(state)`, `unitById(state, id)`, `unitAt(state, x, y)`
+  (living units only), `isUp(unit)`.
+- `reachable(state, unit)` → array of `{ x, y, cost, path: [[x,y],...] }`
+  for every tile it can end on (not the start tile itself). `path` starts
+  with the start tile; `cost` = number of steps.
 - `targetsFor(state, unit, abilityId, fromX?, fromY?)` → array of target unit ids.
-- `preview(state, attackerId, abilityId, targetId)` → `{ kind, amount, back|side|front, higher }` (no rng).
+- `preview(state, attackerId, abilityId, targetId)` →
+  `{ kind, amount, angle: 'front'|'side'|'back'|null, higher, lower }`
+  (expected amount, no rng; `angle` is `null` for heals).
+- `previewAt(state, attackerId, abilityId, targetId, ax, ay)`: the same,
+  as if the attacker stood at (ax, ay). Used by the AI.
 - `moveUnit(state, x, y)` → event `{ type: 'move', unitId, path }`; throws if illegal.
 - `undoMove(state)` → event `{ type: 'undo', unitId, x, y, facing }` (only before acting).
 - `useAbility(state, abilityId, targetId)` → event
   `{ type: 'ability', unitId, abilityId, targetId, kind, amount, angle, ko }`.
-- `endTurn(state)` → array of events (`{ type: 'turn', unitId, round }`,
-  `{ type: 'outcome', outcome }`).
+- `endTurn(state)` → array of events: `[{ type: 'turn', unitId, round }]`,
+  or `[{ type: 'outcome', outcome }]` when one side is all down (then
+  `turn` becomes `null`); `[]` once the battle is over.
 - `ai.planTurn(state)` → `{ move: {x,y}|null, ability: {id, targetId}|null }`
-  for the current unit (works for either team).
+  for the current unit (works for either team). Deterministic.
 - `ai.runTurn(state)` → events of that whole turn (plan, move, act, end).
 
-## Rules (first battle, D-008 to D-012)
+## Rules (first battle, D-008 to D-015)
 
 - Turn order: every round, units act once, fastest `speed` first (ties:
   heroes first, then list order). Down units are skipped.
@@ -58,6 +69,8 @@ A unit with `hp <= 0` is down: it stays in `units`, takes no turns, blocks nothi
   ×0.9 from lower; ×1.5 from behind, ×1.2 from the side; then ×0.9 to ×1.1
   random (seeded); rounded. Heal: `mag × power`, same random, capped at max HP.
 - Facing: a unit turns toward where it moved and toward whom it acts on.
+- Classes (D-014, D-015): archers have only Shoot (range 2 to 4), so they
+  can't hit an adjacent foe. Healers have Mend and Spark.
 - Win: all foes down. Lose: all heroes down.
 
 ## Rules for code
