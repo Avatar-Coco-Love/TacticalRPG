@@ -1,0 +1,11 @@
+{
+  "name": "tactical-rpg",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter=dot \"tests/*.test.js\"",
+    "start": "node tools/serve.js",
+    "smoke": "node tools/smoke.cjs",
+    "playtest": "node tools/playtest.js"
+  }
+}
