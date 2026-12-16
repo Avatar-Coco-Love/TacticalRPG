@@ -1,7 +1,8 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
 // tap through a hero move, see foe danger zones, that a save offers Continue after a reload,
-// that the sound toggle works and is kept, that the speed button cycles and is kept, then that the packed single-file playtest
+// that the sound toggle works and is kept, that the speed button cycles and is kept,
+// that the How to play card opens, closes and fits a phone, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
 'use strict';
@@ -11,12 +12,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
+const { help } = require('./smoke-help.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'trpg-shots');
 const SAVE_KEY = 'tacticalrpg.save.v1'; // src/core/save.js
 const SOUND_KEY = 'tacticalrpg.sound.v1'; // src/audio/cues.js
 const SPEED_KEY = 'tacticalrpg.speed.v1'; // src/core/speed.js
+const HELP_KEY = 'tacticalrpg.help.v1'; // src/core/help.js
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 // § Tiny static server on a free port
@@ -51,10 +54,14 @@ function watchErrors(page, label) {
   return errors;
 }
 
-// Skips scenes (tapping Skip) until the hero menu is up.
-async function skipToMenu(page) {
+// Skips scenes (tapping Skip) until the hero menu is up. A first visit
+// opens the How to play card there (D-024); it is closed unless keepHelp.
+async function skipToMenu(page, keepHelp = false) {
   for (let i = 0; i < 100; i++) {
-    if (await page.evaluate(() => window.TRPG && window.TRPG.mode === 'menu')) return;
+    if (await page.evaluate(() => window.TRPG && window.TRPG.mode === 'menu')) {
+      if (!keepHelp && await page.evaluate(() => window.TRPG.help())) await page.tap('.help-close');
+      return;
+    }
     const skip = await page.$('.dialogue:not(.hidden) .d-skip');
     if (skip) await skip.tap().catch(() => {});
     await page.waitForTimeout(150);
@@ -96,6 +103,8 @@ async function desktop(browser, base) {
   check(true, 'desktop: Play again starts the chapter over');
   const snd = await page.evaluate(() => window.TRPG.sound());
   check(snd.state === 'running' && snd.played > 20, 'desktop: chapter played with sound on', JSON.stringify(snd));
+  check(!(await page.evaluate(() => window.TRPG.help())) && await page.evaluate((k) => localStorage.getItem(k), HELP_KEY) === null,
+    'desktop: ?auto=1 never opens the help card');
   check(!errors.length, 'desktop: no console errors', errors.join(' | '));
   await page.close();
 }
@@ -239,7 +248,8 @@ async function sound(browser, base) {
   let b = await btn();
   check(b.t === 'Sound on' && b.w >= 44 && b.h >= 44 && b.vis, 'sound: toggle says Sound on, at least 44px',
     `${Math.round(b.w)}x${Math.round(b.h)}`);
-  await skipToMenu(page); // taps: the gesture that starts audio
+  await skipToMenu(page, true); // taps: the gesture that starts audio
+  check(!(await page.evaluate(() => window.TRPG.help())), 'help: ?battle= never opens the help card');
   let info = await page.evaluate(() => window.TRPG.sound());
   check(info.state === 'running' && info.played > 0 && !info.muted, 'sound: audio runs after a tap', JSON.stringify(info));
   await page.tap('.sound-btn');
@@ -363,6 +373,7 @@ async function packed(browser) {
     await saves(browser, base);
     await sound(browser, base);
     await speed(browser, base);
+    await help(browser, base, { check, watchErrors, skipToMenu, SHOTS, HELP_KEY });
     await packed(browser);
   } catch (e) {
     check(false, 'smoke run', e.message.split('\n')[0]);

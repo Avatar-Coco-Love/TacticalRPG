@@ -75,3 +75,17 @@ D-001 to D-016 are in `docs/archive/DECISIONS-0.1.md`, word for word.
   still sets 10 and wins over the setting. On narrow phones the camera
   row wraps, so Speed may sit on a second row at the right. A tap sound
   plays on each press. Logic in `src/core/speed.js` (pure, tested).
+- **D-024 How to play card** (Claude's picks, D-002). A "?" button after
+  Speed, same style (aria-label "How to play"), and key H (was free; works
+  in scenes too) open a modal card over the game; it pauses no rules.
+  Close with the Close button (48 px tall), Esc, H again, or a tap on the
+  dim area outside. While it is open, only H, Esc, M and S keys act.
+  Seven short sections: Goal, Your turn, Height and facing, Danger zones,
+  Camera, Sound and speed, Saving. Gold-bordered dark card like the end
+  card, up to 520 px wide, the list scrolls inside on small screens. The
+  words are data in `src/data/help.js`. It opens by itself once, at the
+  first hero turn of a first visit, remembered under `tacticalrpg.help.v1`
+  (marked when shown); never with `?auto=1`, `?fast=1` or `?battle=`;
+  blocked storage means it never opens by itself. Logic in
+  `src/core/help.js` (pure, tested). Layout fix: in portrait the version
+  line moves under the first camera row (10 px text).

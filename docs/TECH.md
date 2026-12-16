@@ -15,9 +15,11 @@ model, font or sound files: everything is built in code.
 - `src/core/`: the rules. Pure functions over plain data. No DOM, no Three.js,
   so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`,
   `chapter.js`, `save.js`, `threat.js`, `speed.js` (the game speed
-  setting, key `tacticalrpg.speed.v1`, D-023).
+  setting, key `tacticalrpg.speed.v1`, D-023), `help.js` (first-visit
+  How to play card, key `tacticalrpg.help.v1`, D-024).
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
-- `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
+- `src/ui/`: the HTML overlay (menus, turn order, dialogue box, the How
+  to play card `help.js`, text in `src/data/help.js`).
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:
   `events.js` (plays rule events on the view, previews, turn order),
   `hero.js` (the player's menu and picks), `foe.js` (AI turns).

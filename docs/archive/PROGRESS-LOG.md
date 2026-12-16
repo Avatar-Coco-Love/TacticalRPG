@@ -2,6 +2,9 @@
 
 Older entries from `docs/PROGRESS.md`, moved here word for word. Newest first.
 
+- **2026-12-16, 0.2.3, Sound effects and mute.** D-021. Short sounds made
+  in code (taps, steps, hits, shots, heals, KOs, turns, victory, defeat);
+  a "Sound on/off" button (key M), kept between visits. Playtest: https://claude.ai/artifact/NZHJwFUh9rvx1nW7266rNX
 - **2026-12-16, 0.2.2, See where foes can reach.** D-020. Tap a foe to see
   the tiles it could walk to or hit; a "Danger" button (key D) shows all
   foes' reach. Playtest: https://claude.ai/artifact/A93SvZeSQqHx6vfRCY7RiF

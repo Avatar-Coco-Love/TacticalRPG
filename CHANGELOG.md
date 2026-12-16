@@ -3,6 +3,15 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.6 — 2026-12-16 — How to play
+
+- A new "?" button (or the H key) opens a "How to play" card: the goal,
+  how a turn works, height and facing, danger zones, the camera, sound,
+  speed and saving. Close it with Close, Esc, H, or a tap outside it.
+- The card opens by itself once, at your first turn on a first visit.
+- On a phone held upright, the small version line no longer sits on top
+  of the camera buttons.
+
 ## 0.2.5 — 2026-12-16 — Game speed button
 
 - A new "Speed" button next to Sound makes battles play faster: tap it to

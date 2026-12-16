@@ -20,6 +20,7 @@ replace it (Hero One, Bandit, Training Field and so on).
 | Show Text events | `story/scenes.js` |
 | The order of events in your story | `story/chapters.js` |
 | Database > System > Sounds (SE) | `SOUNDS` in `src/audio/sfx.js` (made in code, no files) |
+| The How to play card ("?" button) | `HELP` in `src/data/help.js` |
 
 Tip: open the file, find an entry that looks like what you want, copy it,
 and change it. Each file holds one big list (like `CLASSES = { ... }`);
