@@ -4,7 +4,7 @@
 "Next up", and only the last 3 log entries (older ones move to
 `docs/archive/PROGRESS-LOG.md`).
 
-**Version:** 0.1.1 · **Stage:** 0.1, the first battle (D-003, D-007)
+**Version:** 0.1.2 · **Stage:** 0.1, the first battle (D-003, D-007)
 
 ## Next up
 After the first PR (0.1.0) merges: the owner plays the battle (a
@@ -30,6 +30,8 @@ playtest), then plan stage 0.2 with the owner. Options to offer:
 - [x] Playtest page: https://avatar-coco-love.github.io/TacticalRPG/ (D-016)
 
 ## Log (last 3)
+- **2026-12-16, 0.1.2, Publishing fixed.** The Pages workflow ran Node 20,
+  which can't expand `tests/*.test.js`; now Node 22.
 - **2026-12-16, 0.1.1, Play it online.** D-016. A GitHub Actions workflow
   publishes the game to https://avatar-coco-love.github.io/TacticalRPG/
   on every push to `main` (the 404 was Pages waiting for a workflow).
