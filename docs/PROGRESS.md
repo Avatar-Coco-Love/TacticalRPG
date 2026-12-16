@@ -29,10 +29,17 @@ scenes, smoke test, Pages link (D-001 to D-016).
 ## Log (last 3)
 - **2026-12-16, 0.2.3, Sound effects and mute.** D-021. Short sounds made
   in code (taps, steps, hits, shots, heals, KOs, turns, victory, defeat);
-  a "Sound on/off" button (key M), kept between visits. Playtest: (link in PR)
+  a "Sound on/off" button (key M), kept between visits. Playtest: https://claude.ai/artifact/NZHJwFUh9rvx1nW7266rNX
 - **2026-12-16, 0.2.2, See where foes can reach.** D-020. Tap a foe to see
   the tiles it could walk to or hit; a "Danger" button (key D) shows all
-  foes' reach. Playtest: (link in PR)
+  foes' reach. Playtest: https://claude.ai/artifact/A93SvZeSQqHx6vfRCY7RiF
 - **2026-12-16, 0.2.1, Save and load.** D-019. The place in the chapter is
   saved after every step; a "Welcome back" card offers Continue or New game.
+<<<<<<< HEAD
   Playtest: (link in PR)
+=======
+  Playtest: https://claude.ai/artifact/B4gmgXPELdto4Yd2eg7vky
+- **2026-12-16, 0.2.0, A chapter of battles.** D-017, D-018. Three battles
+  in a row with scenes between; lose and retry; two new placeholder maps.
+  Playtest: https://claude.ai/artifact/25BUYrVJ2BoQikMhE9BHHz
+>>>>>>> claude/hopeful-knuth-2w7pqk-threat
