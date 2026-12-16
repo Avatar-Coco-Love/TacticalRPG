@@ -1,0 +1,131 @@
+// § Smoke test: serves the repo, opens headless Chromium, and checks that
+// the game boots, draws, plays a whole battle (?auto=1) and that a phone can
+// tap through a hero move. `npm run smoke`. Prints one line per check.
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const SHOTS = process.env.SHOTS || '/tmp/claude-0/s/290481661953/scratchpad/shots';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+
+// § Tiny static server on a free port
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const file = path.normalize(path.join(ROOT, p));
+    if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+    fs.readFile(file, (err, body) => {
+      if (err) { res.writeHead(404).end('Not found'); return; }
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      res.end(body);
+    });
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+// § Checks
+
+let failed = 0;
+function check(ok, name, detail = '') {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`);
+  if (!ok) failed++;
+}
+
+function watchErrors(page, label) {
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${label} console: ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(`${label} pageerror: ${e.message}`));
+  return errors;
+}
+
+async function desktop(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  const errors = watchErrors(page, 'desktop');
+  await page.goto(`${base}/?auto=1&fast=1&seed=7`);
+  await page.waitForFunction(() => window.TRPG && window.TRPG.state, null, { timeout: 15000 });
+  check(true, 'desktop: game booted', `v${await page.evaluate(() => window.TRPG.version)}`);
+  await page.waitForFunction(() => window.TRPG.state.round >= 2 && window.TRPG.mode === 'busy', null, { timeout: 15000 });
+  const px = await page.evaluate(() => window.TRPG.pixels());
+  const distinct = new Set(px.filter((p) => p[3] > 0).map((p) => p.slice(0, 3).join(','))).size;
+  check(distinct >= 4, 'desktop: WebGL canvas is drawn', `${distinct} distinct colours in 81 samples`);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/desktop-battle.png` });
+  await page.waitForSelector('body[data-outcome]', { timeout: 120000 });
+  const outcome = await page.evaluate(() => document.body.dataset.outcome);
+  check(outcome === 'win' || outcome === 'lose', 'desktop: auto battle finished', outcome);
+  await page.waitForSelector('.end:not(.hidden) .again', { timeout: 20000 });
+  check(true, 'desktop: end screen with Play again');
+  await page.screenshot({ path: `${SHOTS}/end-screen.png` });
+  await page.click('.end .again');
+  await page.waitForFunction(() => !document.body.dataset.outcome && window.TRPG.state.round >= 1, null, { timeout: 10000 });
+  check(true, 'desktop: Play again starts a new battle');
+  check(!errors.length, 'desktop: no console errors', errors.join(' | '));
+  await page.close();
+}
+
+async function phone(browser, base) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  });
+  const errors = watchErrors(page, 'phone');
+  await page.goto(`${base}/?seed=7`);
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  await page.tap('.d-skip');
+  check(true, 'phone: intro skipped');
+  await page.waitForFunction(() => window.TRPG.mode === 'menu', null, { timeout: 15000 });
+  const boxes = await page.$$eval('.actions .btn', (bs) => bs.map((b) => {
+    const r = b.getBoundingClientRect();
+    return { w: r.width, h: r.height, vis: r.width > 0 && r.bottom <= innerHeight && r.top >= 0, t: b.dataset.action };
+  }));
+  check(boxes.length >= 2 && boxes.every((b) => b.vis), 'phone: hero menu buttons visible', boxes.map((b) => b.t).join(','));
+  check(boxes.every((b) => b.w >= 44 && b.h >= 44), 'phone: buttons at least 44px',
+    boxes.map((b) => `${Math.round(b.w)}x${Math.round(b.h)}`).join(' '));
+  await page.tap('.actions .btn[data-action="move"]');
+  await page.waitForFunction(() => window.TRPG.mode === 'move');
+  const before = await page.evaluate(() => {
+    const s = window.TRPG.state;
+    const u = s.units.find((x) => x.id === s.turn.unitId);
+    return { id: u.id, x: u.x, y: u.y };
+  });
+  // Farthest reachable tile, tapped on screen through the real picker.
+  const dest = await page.evaluate(() => window.TRPG.reachable().sort((a, b) => b.cost - a.cost)[0]);
+  const at = await page.evaluate(({ x, y }) => window.TRPG.tileScreen(x, y), dest);
+  await page.touchscreen.tap(at.x, at.y);
+  await page.waitForFunction(() => window.TRPG.state.turn.moved && window.TRPG.mode === 'menu', null, { timeout: 10000 });
+  const after = await page.evaluate((id) => {
+    const u = window.TRPG.state.units.find((x) => x.id === id);
+    return { x: u.x, y: u.y };
+  }, before.id);
+  check(after.x !== before.x || after.y !== before.y, 'phone: tapped tile, unit moved',
+    `${before.x},${before.y} → ${after.x},${after.y} (wanted ${dest.x},${dest.y})`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/phone-battle.png` });
+  check(!errors.length, 'phone: no console errors', errors.join(' | '));
+  await page.close();
+}
+
+// § Run
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const server = await serve();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  try {
+    await desktop(browser, base);
+    await phone(browser, base);
+  } catch (e) {
+    check(false, 'smoke run', e.message.split('\n')[0]);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  console.log(failed ? `smoke: ${failed} check(s) failed` : `smoke: all checks passed (shots in ${SHOTS})`);
+  process.exit(failed ? 1 : 0);
+})();

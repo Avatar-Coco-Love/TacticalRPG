@@ -1,0 +1,152 @@
+// § HUD: the HTML overlay over the 3D view. Turn order strip, unit panel,
+// action buttons, preview line, camera buttons, banners and end screen.
+// Pure DOM; the controller (src/main.js) decides what to show.
+
+import { wait } from '../render/anim.js';
+
+const el = (tag, cls, parent, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+
+// § Build
+
+export function createHud(root) {
+  root.textContent = '';
+  const top = el('div', 'topbar', root);
+  const order = el('div', 'order', top);
+  order.setAttribute('aria-label', 'Turn order');
+  const cam = el('div', 'cam', root);
+  const corner = el('div', 'corner', root);
+  const bottom = el('div', 'bottom', root);
+  const panel = el('div', 'panel hidden', bottom);
+  const side = el('div', 'side', bottom);
+  const preview = el('div', 'preview hidden', side);
+  const actions = el('div', 'actions', side);
+  const banner = el('div', 'banner hidden', root);
+  const end = el('div', 'end hidden', root);
+
+  const hud = { root, order, panel, preview, actions, banner, end, cam, corner, bottom, top };
+  let current = [];
+
+  // § Camera buttons
+  hud.setCamera = (handlers) => {
+    cam.textContent = '';
+    for (const [label, title, fn] of handlers) {
+      const b = el('button', 'btn cam-btn', cam, label);
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.addEventListener('click', fn);
+    }
+  };
+
+  hud.setCorner = (text) => { corner.textContent = text; };
+
+  // § Turn order: [{ id, name, team, current, round }]
+  hud.setOrder = (list) => {
+    order.textContent = '';
+    for (const it of list) {
+      if (it.round) { el('div', 'chip-round', order, `R${it.round}`); continue; }
+      const c = el('div', `chip ${it.team}${it.current ? ' current' : ''}`, order);
+      el('b', '', c, it.name.split(' ').map((w) => w[0]).join('').slice(0, 2));
+      el('span', '', c, it.name);
+      c.title = it.name;
+    }
+  };
+
+  // § Unit panel
+  hud.showUnit = (u, clsName, note) => {
+    if (!u) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+    panel.className = `panel ${u.team}`;
+    panel.innerHTML = '';
+    const head = el('div', 'p-head', panel);
+    el('b', 'p-name', head, u.name);
+    el('span', 'p-cls', head, `${clsName}${note ? ` · ${note}` : ''}`);
+    const hp = el('div', 'p-hp', panel);
+    const bar = el('div', 'p-bar', hp);
+    el('i', '', bar).style.width = `${(u.hp / u.maxHp) * 100}%`;
+    el('span', 'p-hpnum', hp, `HP ${u.hp}/${u.maxHp}`);
+    el('div', 'p-stats', panel,
+      `ATK ${u.atk} · DEF ${u.def} · MAG ${u.mag} · MOV ${u.move} · JMP ${u.jump}`);
+  };
+
+  // § Actions: [{ label, sub, onClick, disabled, primary }]
+  hud.setActions = (list) => {
+    actions.textContent = '';
+    current = list;
+    list.forEach((a, i) => {
+      const b = el('button', `btn act${a.primary ? ' primary' : ''}${a.ghost ? ' ghost' : ''}`, actions);
+      b.dataset.action = a.id || a.label.toLowerCase();
+      el('span', 'k', b, String(i + 1));
+      el('span', 'l', b, a.label);
+      if (a.sub) el('span', 's', b, a.sub);
+      b.disabled = !!a.disabled;
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (!b.disabled) a.onClick(); });
+    });
+  };
+  hud.pressAction = (i) => {
+    const a = current[i];
+    if (a && !a.disabled) a.onClick();
+  };
+
+  hud.setPreview = (text, kind = '') => {
+    preview.className = `preview ${kind}${text ? '' : ' hidden'}`;
+    preview.textContent = text || '';
+  };
+
+  // § Banner: shows for `sec` seconds (scaled by game speed).
+  let bannerToken = 0;
+  hud.banner = async (text, sub = '', sec = 1.1, cls = '') => {
+    const me = ++bannerToken;
+    banner.className = `banner ${cls}`;
+    banner.innerHTML = '';
+    el('div', 'b-main', banner, text);
+    if (sub) el('div', 'b-sub', banner, sub);
+    await wait(sec);
+    if (me === bannerToken) banner.classList.add('hidden');
+  };
+
+  // § End screen
+  hud.showEnd = (title, sub, onAgain) => {
+    end.className = 'end';
+    end.innerHTML = '';
+    const card = el('div', 'end-card', end);
+    el('div', 'end-title', card, title);
+    el('div', 'end-sub', card, sub);
+    const b = el('button', 'btn primary again', card, 'Play again');
+    b.addEventListener('click', onAgain);
+    b.focus();
+  };
+  hud.hideEnd = () => { end.className = 'end hidden'; };
+
+  // Space the HUD takes at the edges, so the map can fit between.
+  hud.insets = () => {
+    const H = window.innerHeight;
+    const W = window.innerWidth;
+    const t = top.getBoundingClientRect();
+    const c = cam.getBoundingClientRect();
+    if (W > H && H <= 500) {
+      // Short landscape: panel + camera on the left, actions on the right.
+      const p = panel.getBoundingClientRect();
+      const a = side.getBoundingClientRect();
+      return {
+        top: t.bottom, bottom: 8,
+        left: Math.max(p.width ? p.right : 0, c.right) + 6,
+        right: (a.width ? W - a.left : 0) + 6,
+      };
+    }
+    const b = bottom.getBoundingClientRect();
+    const landscape = W > H;
+    return {
+      top: t.bottom + (landscape ? 4 : c.height + 12),
+      bottom: b.height ? H - b.top + 6 : 8,
+      left: 8,
+      right: landscape ? c.width + 16 : 8,
+    };
+  };
+  return hud;
+}
