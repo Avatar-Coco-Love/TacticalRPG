@@ -3,6 +3,12 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.4 — 2026-12-16 — Workflow: Claude merges its own PRs
+
+- Nothing changes in the game. Claude now merges each PR itself once the
+  tests pass, and older decisions moved to `docs/archive/` to keep the
+  docs small.
+
 ## 0.2.3 — 2026-12-16 — Sound effects, with a mute button
 
 - The game now makes sounds: a click when you press a button, footsteps,

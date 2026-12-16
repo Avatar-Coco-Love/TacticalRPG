@@ -28,4 +28,5 @@ Read this before making or updating a PR.
       numbers, UI, code), each changeable with one line.
 - [ ] Handoff of at most 5 lines: PR link, what changed, the picks (or where
       they are listed), what is waiting on the owner, the next step.
-- [ ] Merging is the owner's call.
+- [ ] Claude merges the PR once `npm test` and `npm run smoke` pass (D-022);
+      then restart the branch from the new `main`.
