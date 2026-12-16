@@ -1,6 +1,7 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
-// tap through a hero move, see foe danger zones, that a save offers Continue after a reload, then that the packed single-file playtest
+// tap through a hero move, see foe danger zones, that a save offers Continue after a reload,
+// that the sound toggle works and is kept, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
 'use strict';
@@ -14,6 +15,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'trpg-shots');
 const SAVE_KEY = 'tacticalrpg.save.v1'; // src/core/save.js
+const SOUND_KEY = 'tacticalrpg.sound.v1'; // src/audio/cues.js
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 // § Tiny static server on a free port
@@ -65,6 +67,7 @@ async function desktop(browser, base) {
   await page.goto(`${base}/?auto=1&fast=1&seed=7`);
   await page.waitForFunction(() => window.TRPG && window.TRPG.state, null, { timeout: 15000 });
   check(true, 'desktop: game booted', `v${await page.evaluate(() => window.TRPG.version)}`);
+  await page.mouse.click(4, 400); // a user gesture: sound starts (D-021)
   await page.waitForFunction(() => window.TRPG.state.round >= 2 && window.TRPG.mode === 'busy', null, { timeout: 15000 });
   const px = await page.evaluate(() => window.TRPG.pixels());
   const distinct = new Set(px.filter((p) => p[3] > 0).map((p) => p.slice(0, 3).join(','))).size;
@@ -90,6 +93,8 @@ async function desktop(browser, base) {
   await page.waitForFunction(() => !document.body.dataset.chapter && window.TRPG.state.battleId === 'battle-1'
     && window.TRPG.state.round >= 1 && window.TRPG.run.step <= 1, null, { timeout: 20000 });
   check(true, 'desktop: Play again starts the chapter over');
+  const snd = await page.evaluate(() => window.TRPG.sound());
+  check(snd.state === 'running' && snd.played > 20, 'desktop: chapter played with sound on', JSON.stringify(snd));
   check(!errors.length, 'desktop: no console errors', errors.join(' | '));
   await page.close();
 }
@@ -216,6 +221,43 @@ async function saves(browser, base) {
   await page.close();
 }
 
+// § Sound (D-021): the toggle is 44px+, says on/off, mutes, works with M,
+// and keeps its setting (its own key) after a reload.
+
+async function sound(browser, base) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  });
+  const errors = watchErrors(page, 'sound');
+  await page.goto(`${base}/?seed=5&battle=battle-1`);
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  const btn = () => page.$eval('.sound-btn', (b) => {
+    const r = b.getBoundingClientRect();
+    return { t: b.textContent, w: r.width, h: r.height, vis: r.right <= innerWidth && r.left >= 0 };
+  });
+  let b = await btn();
+  check(b.t === 'Sound on' && b.w >= 44 && b.h >= 44 && b.vis, 'sound: toggle says Sound on, at least 44px',
+    `${Math.round(b.w)}x${Math.round(b.h)}`);
+  await skipToMenu(page); // taps: the gesture that starts audio
+  let info = await page.evaluate(() => window.TRPG.sound());
+  check(info.state === 'running' && info.played > 0 && !info.muted, 'sound: audio runs after a tap', JSON.stringify(info));
+  await page.tap('.sound-btn');
+  b = await btn();
+  info = await page.evaluate(() => window.TRPG.sound());
+  const stored = () => page.evaluate((k) => localStorage.getItem(k), SOUND_KEY);
+  check(b.t === 'Sound off' && info.muted && await stored() === 'off', 'sound: tap turns it off', b.t);
+  await page.screenshot({ path: `${SHOTS}/phone-sound-off.png` });
+  await page.reload();
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  b = await btn();
+  check(b.t === 'Sound off' && (await page.evaluate(() => window.TRPG.sound())).muted, 'sound: off is kept after a reload');
+  await page.keyboard.press('m');
+  b = await btn();
+  check(b.t === 'Sound on' && await stored() === 'on', 'sound: M turns it back on');
+  check(!errors.length, 'sound: no console errors', errors.join(' | '));
+  await page.close();
+}
+
 // § Packed playtest: dist/playtest.html with a CSP meta like the host's
 // (inline scripts only), opened via file://, with and without query params.
 
@@ -245,6 +287,10 @@ async function packed(browser) {
   await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
   await skipToMenu(page);
   check(true, 'packed: no params plays normally (intro, then hero menu)');
+  await page.tap('.sound-btn');
+  await page.tap('.sound-btn');
+  check(await page.$eval('.sound-btn', (b) => b.textContent) === 'Sound on', 'packed: sound toggle works',
+    JSON.stringify(await page.evaluate(() => window.TRPG.sound())));
   await page.screenshot({ path: `${SHOTS}/packed-phone.png` });
   check(!errors.length, 'packed: no console errors without params', errors.join(' | '));
   await page.close();
@@ -261,6 +307,7 @@ async function packed(browser) {
     await desktop(browser, base);
     await phone(browser, base);
     await saves(browser, base);
+    await sound(browser, base);
     await packed(browser);
   } catch (e) {
     check(false, 'smoke run', e.message.split('\n')[0]);

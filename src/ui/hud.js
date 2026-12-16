@@ -31,6 +31,11 @@ export function createHud(root) {
 
   const hud = { root, order, panel, preview, actions, banner, end, cam, corner, bottom, top };
   let current = [];
+  // Called on every button press (mouse, touch or keys 1-5): the tap sound.
+  hud.onPress = () => {};
+  root.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('button')) hud.onPress();
+  }, true);
 
   // § Camera buttons
   hud.setCamera = (handlers) => {
@@ -55,6 +60,20 @@ export function createHud(root) {
     if (!dangerBtn) return;
     dangerBtn.classList.toggle('on', on);
     dangerBtn.setAttribute('aria-pressed', String(on));
+  };
+
+  // § Sound toggle (D-021): says "Sound on" or "Sound off".
+  let soundBtn = null;
+  hud.setSoundButton = (fn) => {
+    soundBtn = el('button', 'btn cam-btn sound-btn', cam, 'Sound on');
+    soundBtn.title = 'Sound on or off (M)';
+    soundBtn.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  };
+  hud.setSound = (on) => {
+    if (!soundBtn) return;
+    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+    soundBtn.classList.toggle('off', !on);
+    soundBtn.setAttribute('aria-pressed', String(on));
   };
 
   hud.setCorner = (text) => { corner.textContent = text; };
@@ -104,7 +123,7 @@ export function createHud(root) {
   };
   hud.pressAction = (i) => {
     const a = current[i];
-    if (a && !a.disabled) a.onClick();
+    if (a && !a.disabled) { hud.onPress(); a.onClick(); }
   };
 
   hud.setPreview = (text, kind = '') => {

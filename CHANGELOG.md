@@ -3,6 +3,16 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.3 — 2026-12-16 — Sound effects, with a mute button
+
+- The game now makes sounds: a click when you press a button, footsteps,
+  sword hits (a heavier one from behind), arrows and magic, a chime for
+  heals, a thud when someone goes down, a blip at each turn, and a short
+  tune when you win or lose. No music yet.
+- Sound starts after your first tap, click or key press.
+- The new "Sound on / Sound off" button (or the M key) mutes it. The game
+  remembers your choice.
+
 ## 0.2.2 — 2026-12-16 — See where foes can reach
 
 - On your turn, tap or click a foe to see its stats and, tinted violet,

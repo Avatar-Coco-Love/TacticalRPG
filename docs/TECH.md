@@ -20,6 +20,12 @@ model, font or sound files: everything is built in code.
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:
   `events.js` (plays rule events on the view, previews, turn order),
   `hero.js` (the player's menu and picks), `foe.js` (AI turns).
+- `src/audio/`: sound effects (D-021). `cues.js` (pure): which sound for
+  which event, and the mute setting (`readMuted` / `writeMuted`, key
+  `tacticalrpg.sound.v1`, never throw). `sfx.js`: the WebAudio synth,
+  `createSfx(storage)` → `{ play(name), setMuted(on), muted, info() }`;
+  recipes are data in its `SOUNDS`. `playEvent` and `src/main.js` call
+  `ctx.sfx.play`; sound never changes rules. Silent if WebAudio is missing.
 - `src/main.js`: the controller that joins them (modes, input, animation order).
 - `tests/`: unit tests, run by `npm test` (`node --test "tests/*.test.js"`). `tools/smoke.cjs`: headless Chromium check.
 - `tools/playtest.js` (`npm run playtest`): packs the game into one

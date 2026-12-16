@@ -25,6 +25,8 @@ Words used in the game and the docs, so everyone means the same thing.
   and you try it again; win and the next step starts.
 - **Danger zone:** the tiles a foe could walk to or hit on its next turn,
   tinted violet (D-020).
+- **Sound toggle:** the "Sound on / Sound off" button (key M) that mutes
+  the sound effects; the game remembers it (D-021).
 - **Placeholder:** a stand-in name, character or line of story, used until
   the friend's real story arrives. Always marked "placeholder".
 
