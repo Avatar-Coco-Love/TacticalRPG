@@ -56,3 +56,8 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
 - **D-015 The archer has only Shoot** (range 2 to 4), so it can't hit a
   foe right next to it. A deliberate weakness: archers must keep their
   distance. Open to change (for example, a weak close attack).
+- **D-016 Hosting on GitHub Pages** (answers Q-007). The owner made the repo
+  public and set Pages to deploy from GitHub Actions. The workflow
+  `.github/workflows/pages.yml` runs `npm test`, then publishes only the
+  game files (`index.html`, `style.css`, `src/`, `story/`, `vendor/`) on
+  every push to `main`. Address: https://avatar-coco-love.github.io/TacticalRPG/

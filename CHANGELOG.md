@@ -3,6 +3,11 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.1.1 — 2026-12-16 — Play it online
+
+- The game is published to GitHub Pages every time `main` changes, so the
+  link https://avatar-coco-love.github.io/TacticalRPG/ works on a phone.
+
 ## 0.1.0 — 2026-12-16 — The first battle
 
 - A small 3D battle: three heroes against three foes on a hilly field.

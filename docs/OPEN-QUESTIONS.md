@@ -20,5 +20,3 @@ never reused.
 - **Q-006 Art direction for the 3D look.** Now low-poly shapes built in
   code. Later: keep that style, or bring in 3D models (which breaks the
   "no asset files" rule, D-001)?
-- **Q-007 Hosting.** The repo is private, and GitHub Pages needs a public
-  repo or a paid plan. Make it public, pay, or host elsewhere?
