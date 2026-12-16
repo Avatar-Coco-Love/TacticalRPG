@@ -21,8 +21,10 @@ Then open http://localhost:8080 in a browser.
 - **Tap or click** a tile, a unit or a menu button.
 - **Keyboard:** arrow keys move the cursor, Enter selects, Esc cancels,
   Q and E turn the camera, D shows where foes can reach, M turns sound on
-  or off, S changes the game speed (1×, 2×, 4×), 1 to 4 press the menu
-  buttons.
+  or off, S changes the game speed (1×, 2×, 4×), H opens How to play,
+  1 to 5 press the menu buttons.
+- **?** opens a short How to play card (it also opens once on your first
+  turn).
 
 ## Tests
 

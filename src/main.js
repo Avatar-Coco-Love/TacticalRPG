@@ -5,6 +5,7 @@
 // save offers Continue or New game.
 // Dev hooks: ?seed=, ?battle=<id> (start there, ignoring the save),
 // ?auto=1 (AI plays heroes and presses the cards), ?fast=1, window.TRPG.
+// Any of ?auto=1, ?fast=1, ?battle= also keeps the first-visit help card shut.
 
 import { VERSION } from './version.js';
 import { BATTLES } from './data/battles.js';
@@ -13,12 +14,15 @@ import { createBattle, currentUnit, endTurn, reachable } from './core/battle.js'
 import { createRun, currentStep, chapterOf, upcomingBattle, battleNumber, battleSeed, finishStep } from './core/chapter.js';
 import { readSave, writeSave, clearSave } from './core/save.js';
 import { readSpeed, writeSpeed, nextSpeed, speedLabel } from './core/speed.js';
+import { shouldAutoHelp, markHelpSeen } from './core/help.js';
+import { HELP } from './data/help.js';
 import { createView, setBounds, setInsets, rotate, zoomBy, setFocus, samplePixels, toScreen } from './render/scene.js';
 import { buildMap, topY } from './render/map.js';
 import { buildUnits } from './render/units.js';
 import { clock, wait } from './render/anim.js';
 import { createHud } from './ui/hud.js';
 import { createDialogue } from './ui/dialogue.js';
+import { createHelp } from './ui/help.js';
 import { bindInput } from './ui/input.js';
 import { createSfx } from './audio/sfx.js';
 import { turnCue, outcomeCue } from './audio/cues.js';
@@ -51,12 +55,13 @@ const labels = document.getElementById('labels');
 const view = createView(canvas);
 const hud = createHud(document.getElementById('hud'));
 const dialogue = createDialogue(document.getElementById('hud'));
+const help = createHelp(document.getElementById('hud'), HELP); // D-024
 const sfx = createSfx(storage()); // sound effects, D-021
 let speed = readSpeed(storage()); // game speed setting, D-023 (?fast=1 wins)
 if (!FAST) clock.speed = speed;
 
 const ctx = {
-  view, canvas, hud, dialogue, labels, sfx,
+  view, canvas, hud, dialogue, help, labels, sfx,
   state: null, units: null, overlay: null, mapView: null,
   mode: 'boot', cursor: { x: 0, y: 0 }, handlers: {},
   danger: false, // show every foe's danger zone (D-020)
@@ -92,6 +97,7 @@ const ctx = {
     hud.setSpeed(speedLabel(speed));
     sfx.play('tap');
   },
+  toggleHelp() { help.toggle(); },
   rotate(step) { rotate(view, step); },
   zoom(f) { zoomBy(view, f); },
 };
@@ -107,6 +113,7 @@ hud.setSoundButton(() => ctx.toggleSound());
 hud.setSound(!sfx.muted);
 hud.setSpeedButton(() => ctx.cycleSpeed());
 hud.setSpeed(speedLabel(speed));
+hud.setHelpButton(() => ctx.toggleHelp());
 hud.onPress = () => sfx.play('tap');
 const showCorner = () => hud.setCorner(`v${VERSION} · seed ${run.seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
 showCorner();
@@ -195,6 +202,7 @@ async function runBattle(battleId, battleSeed) {
     }
     if (u.team === 'hero' && !AUTO) {
       hud.banner('Your turn', `${u.name} · ${className(u)}`, 0.9, 'hero');
+      firstHelp();
       await heroTurn(ctx);
     } else {
       if (u.team === 'foe') hud.banner('Enemy turn', `${u.name} · ${className(u)}`, 0.7, 'foe');
@@ -260,6 +268,15 @@ async function runChapters() {
   start();
 }
 
+// § First visit (D-024): the How to play card opens by itself once, at
+// the first hero turn, unless a test URL is used.
+
+function firstHelp() {
+  if (!shouldAutoHelp(storage(), { auto: AUTO, fast: FAST, battle: START_BATTLE })) return;
+  markHelpSeen(storage());
+  help.open();
+}
+
 // § Save slot (D-019): localStorage, wrapped so a blocked storage only
 // means no saving.
 
@@ -321,6 +338,7 @@ window.TRPG = {
   cancel: () => ctx.cancel(),
   pixels: () => samplePixels(view),
   skipScene: () => dialogue.close(),
+  help: () => help.isOpen(),
   reachable: () => reachable(ctx.state, currentUnit(ctx.state)).map(({ x, y, cost }) => ({ x, y, cost })),
   tileScreen: (x, y) => toScreen(view, x, topY(ctx.state.map, x, y), y),
   get debug() { return ctx.debug; },

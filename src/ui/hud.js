@@ -87,6 +87,14 @@ export function createHud(root) {
     if (speedBtn) speedBtn.textContent = label;
   };
 
+  // § Help button (D-024): "?" opens the How to play card.
+  hud.setHelpButton = (fn) => {
+    const b = el('button', 'btn cam-btn help-btn', cam, '?');
+    b.title = 'How to play (H)';
+    b.setAttribute('aria-label', 'How to play');
+    b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  };
+
   hud.setCorner = (text) => { corner.textContent = text; };
 
   // § Turn order: [{ id, name, team, current, round }]

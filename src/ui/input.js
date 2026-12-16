@@ -2,7 +2,8 @@
 // Tap/click = select a tile; mouse hover = cursor; right-click = cancel;
 // wheel/pinch = zoom. Keys: arrows (camera-relative), Enter/Space, Esc,
 // Q/E rotate, +/- zoom, D danger zones, M sound on/off, S game speed,
-// 1-5 menu buttons.
+// H how to play, 1-5 menu buttons. While the help card is open only H,
+// Esc, M and S do anything.
 
 import { pickAll, screenDirs } from '../render/scene.js';
 
@@ -63,6 +64,12 @@ export function bindInput(ctx) {
     if (k === 'm' || k === 'M') { ctx.toggleSound(); return; }
     // S too: speed up a long scene or a foe's turn.
     if (k === 's' || k === 'S') { ctx.cycleSpeed(); return; }
+    // H opens or closes the How to play card (D-024), anywhere.
+    if (k === 'h' || k === 'H') { ctx.toggleHelp(); return; }
+    if (ctx.help.isOpen()) {
+      if (k === 'Escape') { e.preventDefault(); ctx.help.close(); }
+      return; // the card keeps Enter/Space for its own Close button
+    }
     if (ctx.dialogue.key(k)) { e.preventDefault(); return; }
     const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     if (arrows[k]) {
