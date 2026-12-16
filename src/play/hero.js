@@ -5,6 +5,7 @@ import { ABILITIES } from '../data/abilities.js';
 import {
   currentUnit, reachable, targetsFor, moveUnit, undoMove, useAbility, unitAt, isUp,
 } from '../core/battle.js';
+import { threatTiles, threatZone } from '../core/threat.js';
 import { playEvent, previewText, rangeTiles, className } from './events.js';
 
 export function heroTurn(ctx) {
@@ -16,16 +17,36 @@ export function heroTurn(ctx) {
     let targets = [];
     let selected = null;
     let tiles = [];
+    let inspect = null; // the foe whose danger tiles are shown (D-020)
 
     const setMode = (m) => { mode = m; ctx.mode = m; };
     const foesLeft = () => state.units.some((x) => x.team === 'foe' && isUp(x));
+
+    // § Danger zones (D-020): one inspected foe, else every foe with the toggle on.
+    function dangerTiles() {
+      const foe = inspect && state.units.find((x) => x.id === inspect);
+      if (foe && isUp(foe)) return threatTiles(state, foe);
+      return ctx.danger ? threatZone(state, 'foe') : [];
+    }
+
+    function paintMenu() {
+      overlay.set(dangerTiles().map((t) => ({ x: t.x, y: t.y, kind: 'danger' })));
+    }
+
+    function inspectUnit(who) {
+      inspect = who.team === 'foe' ? who.id : null;
+      hud.showUnit(who, className(who), inspect ? 'danger shown' : 'info');
+      paintMenu();
+      overlay.cursor(who.x, who.y, 0xffd35a);
+    }
 
     // § Menu
     function menu() {
       setMode('menu');
       ability = null;
       selected = null;
-      overlay.clear();
+      inspect = null;
+      paintMenu();
       overlay.cursor(u.x, u.y, 0x9fd0ff);
       hud.setPreview(null);
       hud.showUnit(u, className(u));
@@ -46,9 +67,14 @@ export function heroTurn(ctx) {
     // § Move
     function startMove() {
       setMode('move');
+      inspect = null;
       tiles = reachable(state, u);
-      overlay.set(tiles.map((t) => ({ x: t.x, y: t.y, kind: 'move' })));
-      hud.setPreview('Move: tap a blue tile');
+      // With the Danger toggle on, move tiles foes can reach turn blue-violet.
+      const zone = new Map(dangerTiles().map((t) => [`${t.x},${t.y}`, t]));
+      const list = tiles.map((t) => ({ x: t.x, y: t.y, kind: zone.delete(`${t.x},${t.y}`) ? 'moveDanger' : 'move' }));
+      for (const t of zone.values()) list.push({ x: t.x, y: t.y, kind: 'danger' });
+      overlay.set(list);
+      hud.setPreview(ctx.danger ? 'Move: tap a blue tile (violet: foes can reach)' : 'Move: tap a blue tile');
       hud.setActions([{ id: 'cancel', label: 'Cancel', onClick: menu }]);
     }
 
@@ -131,7 +157,7 @@ export function heroTurn(ctx) {
         const who = unitAt(state, x, y);
         if (mode === 'menu') {
           if (who === u && !state.turn.moved) startMove();
-          else if (who && who !== u) { hud.showUnit(who, className(who), 'info'); overlay.cursor(x, y, 0xffd35a); }
+          else if (who && who !== u) inspectUnit(who);
           else menu();
         } else if (mode === 'move') {
           if (tiles.some((t) => t.x === x && t.y === y)) doMove(x, y);
@@ -152,7 +178,16 @@ export function heroTurn(ctx) {
       },
       cancel() {
         if (mode === 'move' || mode === 'target') menu();
-        else if (mode === 'menu') menu();
+        else if (mode === 'menu') {
+          // Esc clears a foe's danger tiles first, then the Danger toggle.
+          if (!inspect && ctx.danger) ctx.toggleDanger(false);
+          else menu();
+        }
+      },
+      // The Danger toggle changed: redraw if the board shows it.
+      refresh() {
+        if (mode === 'menu') menu();
+        else if (mode === 'move') startMove();
       },
     };
     ctx.debug = { startMove, startTarget, confirm, undo, finish, menu, get mode() { return mode; } };

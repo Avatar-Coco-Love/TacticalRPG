@@ -1,7 +1,7 @@
 // § Input: touch, mouse and keyboard → controller calls.
 // Tap/click = select a tile; mouse hover = cursor; right-click = cancel;
 // wheel/pinch = zoom. Keys: arrows (camera-relative), Enter/Space, Esc,
-// Q/E rotate, +/- zoom, 1-5 menu buttons.
+// Q/E rotate, +/- zoom, D danger zones, 1-5 menu buttons.
 
 import { pickAll, screenDirs } from '../render/scene.js';
 
@@ -79,6 +79,8 @@ export function bindInput(ctx) {
       ctx.rotate(-1);
     } else if (k === 'e' || k === 'E') {
       ctx.rotate(1);
+    } else if (k === 'd' || k === 'D') {
+      ctx.toggleDanger();
     } else if (k === '+' || k === '=') {
       ctx.zoom(1.25);
     } else if (k === '-' || k === '_') {

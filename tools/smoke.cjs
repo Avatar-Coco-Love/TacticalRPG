@@ -1,6 +1,6 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
-// tap through a hero move, that a save offers Continue after a reload, then that the packed single-file playtest
+// tap through a hero move, see foe danger zones, that a save offers Continue after a reload, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
 'use strict';
@@ -110,6 +110,7 @@ async function phone(browser, base) {
   check(boxes.length >= 2 && boxes.every((b) => b.vis), 'phone: hero menu buttons visible', boxes.map((b) => b.t).join(','));
   check(boxes.every((b) => b.w >= 44 && b.h >= 44), 'phone: buttons at least 44px',
     boxes.map((b) => `${Math.round(b.w)}x${Math.round(b.h)}`).join(' '));
+  await danger(page);
   await page.tap('.actions .btn[data-action="move"]');
   await page.waitForFunction(() => window.TRPG.mode === 'move');
   const before = await page.evaluate(() => {
@@ -132,6 +133,37 @@ async function phone(browser, base) {
   await page.screenshot({ path: `${SHOTS}/phone-battle.png` });
   check(!errors.length, 'phone: no console errors', errors.join(' | '));
   await page.close();
+}
+
+// § Danger zones (D-020): the toggle tints every foe's reach; tapping a foe
+// tints its own; Esc and tapping empty ground clear them.
+
+async function danger(page) {
+  const count = () => page.evaluate(() => window.TRPG.highlights().filter((h) => h.kind === 'danger').length);
+  check(await count() === 0, 'danger: nothing tinted at first');
+  const box = await page.$eval('.danger-btn', (b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; });
+  check(box[0] >= 44 && box[1] >= 44, 'danger: toggle at least 44px', box.map(Math.round).join('x'));
+  await page.tap('.danger-btn');
+  const all = await count();
+  check(all > 0 && await page.$eval('.danger-btn', (b) => b.getAttribute('aria-pressed')) === 'true',
+    'danger: toggle shows highlights', `${all} tiles`);
+  await page.screenshot({ path: `${SHOTS}/phone-danger.png` });
+  await page.keyboard.press('Escape');
+  check(await count() === 0 && await page.evaluate(() => window.TRPG.mode === 'menu'), 'danger: Esc turns it off');
+  const foe = await page.evaluate(() => window.TRPG.state.units.find((u) => u.team === 'foe' && u.hp > 0));
+  await page.evaluate(({ x, y }) => window.TRPG.tapTile(x, y), foe);
+  const one = await count();
+  const panel = await page.$eval('.panel', (p) => p.textContent);
+  check(one > 0 && one <= all && panel.includes(foe.name), 'danger: tapping a foe shows its reach', `${one} tiles`);
+  const empty = await page.evaluate(() => {
+    const s = window.TRPG.state;
+    for (let y = s.map.h - 1; y >= 0; y--) for (let x = 0; x < s.map.w; x++) {
+      if (!s.units.some((u) => u.hp > 0 && u.x === x && u.y === y)) return { x, y };
+    }
+    return null;
+  });
+  await page.evaluate(({ x, y }) => window.TRPG.tapTile(x, y), empty);
+  check(await count() === 0 && await page.evaluate(() => window.TRPG.mode === 'menu'), 'danger: tapping empty ground clears it');
 }
 
 // § Save and load (D-019): the game saves between steps; a reload with a

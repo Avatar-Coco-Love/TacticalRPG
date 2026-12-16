@@ -118,6 +118,8 @@ export function buildMap(view, map) {
 const COLORS = {
   move: 0x3d8bff, range: 0xff8a7a, target: 0xff2a2a,
   heal: 0x4fe08a, healTarget: 0x18c060, path: 0x9fd0ff, inspect: 0xffd35a,
+  // Foe danger zones (D-020): violet, and a blue-violet for move tiles in danger.
+  danger: 0xb04cff, moveDanger: 0x7a5cff,
 };
 
 function makeOverlay(view, map) {
@@ -127,6 +129,7 @@ function makeOverlay(view, map) {
   const frameGeo = new THREE.RingGeometry(0.5, 0.62, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2);
   const pool = [];
   let used = 0;
+  let shown = [];
   const cursorMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const cursor = new THREE.Mesh(frameGeo, cursorMat);
   cursor.scale.setScalar(1.05);
@@ -158,16 +161,19 @@ function makeOverlay(view, map) {
     // list: [{ x, y, kind }] where kind is a COLORS key.
     set(list) {
       used = 0;
+      shown = list.map((h) => ({ x: h.x, y: h.y, kind: h.kind }));
       for (const h of list) {
         const m = quad();
         m.material.color.setHex(COLORS[h.kind] ?? 0xffffff);
-        m.userData.base = { range: 0.22, heal: 0.22, move: 0.42 }[h.kind] ?? 0.6;
+        m.userData.base = { range: 0.22, heal: 0.22, move: 0.42, danger: 0.4, moveDanger: 0.48 }[h.kind] ?? 0.6;
         m.position.set(h.x, topY(map, h.x, h.y) + 0.015, h.y);
         m.visible = true;
       }
       for (let i = used; i < pool.length; i++) pool[i].visible = false;
     },
     clear() { this.set([]); },
+    // What is tinted now (for tests): [{ x, y, kind }].
+    shown() { return shown; },
     dispose() {
       view.scene.remove(group);
       view.scene.remove(cursor);

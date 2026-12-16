@@ -4,11 +4,10 @@
 "Next up", and only the last 3 log entries (older ones move to
 `docs/archive/PROGRESS-LOG.md`).
 
-**Version:** 0.2.1 · **Stage:** 0.2, a chapter of battles (D-017)
+**Version:** 0.2.2 · **Stage:** 0.2, a chapter of battles (D-017)
 
 ## Next up
-0.2.2: show where foes can reach (tap a foe, or a toggle, to see the
-tiles it could move to and hit), so the player can plan around danger.
+0.2.3: sound effects made in code, with a mute button.
 
 ## Waiting on the owner
 - Play the chapter and say what feels off (too easy, too hard, too slow).
@@ -19,17 +18,19 @@ tiles it could move to and hit), so the player can plan around danger.
 - [x] Chapter flow: scenes and battles in order, retry a lost battle (D-017)
 - [x] Battles 2 and 3 with new maps, tuned AI vs AI (D-018)
 - [x] Save and load the place in the chapter (D-019)
+- [x] Foe danger zones (D-020)
 - [ ] Owner playtest of the chapter
 
 Stage 0.1 (the first battle) is done: rules, data, 3D view, HUD, AI,
 scenes, smoke test, Pages link (D-001 to D-016).
 
 ## Log (last 3)
+- **2026-12-16, 0.2.2, See where foes can reach.** D-020. Tap a foe to see
+  the tiles it could walk to or hit; a "Danger" button (key D) shows all
+  foes' reach. Playtest: (link in PR)
 - **2026-12-16, 0.2.1, Save and load.** D-019. The place in the chapter is
   saved after every step; a "Welcome back" card offers Continue or New game.
   Playtest: (link in PR)
 - **2026-12-16, 0.2.0, A chapter of battles.** D-017, D-018. Three battles
   in a row with scenes between; lose and retry; two new placeholder maps.
   Playtest: https://claude.ai/artifact/25BUYrVJ2BoQikMhE9BHHz
-- **2026-12-16, 0.1.2, Publishing fixed.** The Pages workflow ran Node 20,
-  which can't expand `tests/*.test.js`; now Node 22.

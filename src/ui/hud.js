@@ -43,6 +43,20 @@ export function createHud(root) {
     }
   };
 
+  // § Danger toggle (D-020): a labelled button after the camera ones.
+  let dangerBtn = null;
+  hud.setDangerButton = (fn) => {
+    dangerBtn = el('button', 'btn cam-btn danger-btn', cam, 'Danger');
+    dangerBtn.title = 'Show where foes can reach (D)';
+    dangerBtn.setAttribute('aria-pressed', 'false');
+    dangerBtn.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  };
+  hud.setDanger = (on) => {
+    if (!dangerBtn) return;
+    dangerBtn.classList.toggle('on', on);
+    dangerBtn.setAttribute('aria-pressed', String(on));
+  };
+
   hud.setCorner = (text) => { corner.textContent = text; };
 
   // § Turn order: [{ id, name, team, current, round }]
