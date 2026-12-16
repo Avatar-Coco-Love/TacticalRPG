@@ -1,7 +1,7 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
 // tap through a hero move, see foe danger zones, that a save offers Continue after a reload,
-// that the sound toggle works and is kept, then that the packed single-file playtest
+// that the sound toggle works and is kept, that the speed button cycles and is kept, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
 'use strict';
@@ -16,6 +16,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'trpg-shots');
 const SAVE_KEY = 'tacticalrpg.save.v1'; // src/core/save.js
 const SOUND_KEY = 'tacticalrpg.sound.v1'; // src/audio/cues.js
+const SPEED_KEY = 'tacticalrpg.speed.v1'; // src/core/speed.js
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 // § Tiny static server on a free port
@@ -258,6 +259,59 @@ async function sound(browser, base) {
   await page.close();
 }
 
+// § Speed (D-023): the button is 44px+, cycles 1× → 2× → 4× → 1×, sets
+// clock.speed, keeps its setting after a reload, works with S; ?fast=1 wins.
+
+async function speed(browser, base) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  });
+  const errors = watchErrors(page, 'speed');
+  await page.goto(`${base}/?seed=5&battle=battle-1`);
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  const btn = () => page.$eval('.speed-btn', (b) => {
+    const r = b.getBoundingClientRect();
+    return { t: b.textContent, w: r.width, h: r.height, vis: r.right <= innerWidth && r.left >= 0 };
+  });
+  const info = () => page.evaluate(() => window.TRPG.speed());
+  const stored = () => page.evaluate((k) => localStorage.getItem(k), SPEED_KEY);
+  let b = await btn();
+  let i = await info();
+  check(b.t === 'Speed 1×' && b.w >= 44 && b.h >= 44 && b.vis && i.clock === 1, 'speed: button says Speed 1×, at least 44px',
+    `${Math.round(b.w)}x${Math.round(b.h)}`);
+  const seen = [];
+  for (let n = 0; n < 3; n++) {
+    await page.tap('.speed-btn');
+    b = await btn();
+    i = await info();
+    seen.push(`${b.t}/${i.clock}/${await stored()}`);
+  }
+  check(seen.join(' ') === 'Speed 2×/2/2 Speed 4×/4/4 Speed 1×/1/1', 'speed: taps cycle 1× → 2× → 4× → 1×, clock follows', seen.join(' '));
+  await page.tap('.speed-btn');
+  await page.tap('.speed-btn');
+  await page.screenshot({ path: `${SHOTS}/phone-speed.png` });
+  await page.reload();
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  b = await btn();
+  i = await info();
+  check(b.t === 'Speed 4×' && i.clock === 4, 'speed: Fastest is kept after a reload', `${b.t}/${i.clock}`);
+  await page.keyboard.press('s');
+  b = await btn();
+  i = await info();
+  check(b.t === 'Speed 1×' && i.clock === 1 && await stored() === '1', 'speed: S cycles it (4× → 1×)', `${b.t}/${i.clock}`);
+  await page.evaluate((k) => localStorage.setItem(k, 'warp'), SPEED_KEY);
+  await page.reload();
+  await page.waitForSelector('.speed-btn', { timeout: 15000 });
+  check((await btn()).t === 'Speed 1×' && (await info()).clock === 1, 'speed: a bad stored value means Normal');
+  await page.evaluate((k) => localStorage.setItem(k, '2'), SPEED_KEY);
+  await page.goto(`${base}/?seed=5&battle=battle-1&fast=1`);
+  await page.waitForSelector('.speed-btn', { timeout: 15000 });
+  i = await info();
+  check(i.clock === 10 && i.setting === 2, '?fast=1 overrides the speed setting', JSON.stringify(i));
+  check(!errors.length, 'speed: no console errors', errors.join(' | '));
+  await page.close();
+}
+
 // § Packed playtest: dist/playtest.html with a CSP meta like the host's
 // (inline scripts only), opened via file://, with and without query params.
 
@@ -308,6 +362,7 @@ async function packed(browser) {
     await phone(browser, base);
     await saves(browser, base);
     await sound(browser, base);
+    await speed(browser, base);
     await packed(browser);
   } catch (e) {
     check(false, 'smoke run', e.message.split('\n')[0]);

@@ -57,10 +57,12 @@ html, body {
 /* § Camera buttons */
 .cam { position: absolute; right: 8px; display: flex; gap: 6px; }
 .cam-btn { width: 44px; height: 44px; font-size: 20px; padding: 0; }
-.cam-btn.danger-btn, .cam-btn.sound-btn { width: auto; padding: 0 10px; font-size: 14px; }
+.cam-btn.danger-btn, .cam-btn.sound-btn, .cam-btn.speed-btn { width: auto; padding: 0 10px; font-size: 14px; }
 .cam-btn.sound-btn.off { opacity: 0.7; text-decoration: line-through; }
 .cam-btn.danger-btn.on { background: #7a2fb8; border-color: #d9a6ff; }
-@media (orientation: portrait) { .cam { top: calc(max(6px, env(safe-area-inset-top)) + 42px); } }
+@media (orientation: portrait) {
+  .cam { top: calc(max(6px, env(safe-area-inset-top)) + 42px); left: 8px; flex-wrap: wrap; justify-content: flex-end; }
+}
 @media (orientation: landscape) {
   .cam { top: 50%; transform: translateY(-50%); flex-direction: column; }
 }

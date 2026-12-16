@@ -20,8 +20,9 @@ Then open http://localhost:8080 in a browser.
 
 - **Tap or click** a tile, a unit or a menu button.
 - **Keyboard:** arrow keys move the cursor, Enter selects, Esc cancels,
-  Q and E turn the camera, D shows where foes can reach, M turns sound on or off, 1 to 4 press the
-  menu buttons.
+  Q and E turn the camera, D shows where foes can reach, M turns sound on
+  or off, S changes the game speed (1×, 2×, 4×), 1 to 4 press the menu
+  buttons.
 
 ## Tests
 

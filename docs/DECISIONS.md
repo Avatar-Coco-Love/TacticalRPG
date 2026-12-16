@@ -65,3 +65,13 @@ D-001 to D-016 are in `docs/archive/DECISIONS-0.1.md`, word for word.
   owner checks in from time to time. The owner can take merging back with
   one line. The stage 0.1 decisions moved to `docs/archive/DECISIONS-0.1.md`
   (DECISIONS.md was near its 8 KB cap).
+- **D-023 Game speed button** (Claude's picks, D-002). Three speeds, one
+  button that cycles them: Normal 1×, Fast 2×, Fastest 4× (`clock.speed`
+  in `src/render/anim.js`, which scales every game animation, banners and
+  waits included). Label "Speed 1×" / "Speed 2×" / "Speed 4×", placed
+  after the Sound button, same style; key S (was free), works in scenes
+  too. Kept under its own key `tacticalrpg.speed.v1` (apart from the save
+  slot and sound); a missing or bad value means Normal. `?fast=1` (tests)
+  still sets 10 and wins over the setting. On narrow phones the camera
+  row wraps, so Speed may sit on a second row at the right. A tap sound
+  plays on each press. Logic in `src/core/speed.js` (pure, tested).

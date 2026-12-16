@@ -14,7 +14,8 @@ model, font or sound files: everything is built in code.
   `classes.js`, `abilities.js`, `battles.js`. Adding content = editing data.
 - `src/core/`: the rules. Pure functions over plain data. No DOM, no Three.js,
   so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`,
-  `chapter.js`, `save.js`, `threat.js`.
+  `chapter.js`, `save.js`, `threat.js`, `speed.js` (the game speed
+  setting, key `tacticalrpg.speed.v1`, D-023).
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:

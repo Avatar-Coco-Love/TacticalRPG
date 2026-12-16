@@ -12,6 +12,7 @@ import { SCENES } from '../story/scenes.js';
 import { createBattle, currentUnit, endTurn, reachable } from './core/battle.js';
 import { createRun, currentStep, chapterOf, upcomingBattle, battleNumber, battleSeed, finishStep } from './core/chapter.js';
 import { readSave, writeSave, clearSave } from './core/save.js';
+import { readSpeed, writeSpeed, nextSpeed, speedLabel } from './core/speed.js';
 import { createView, setBounds, setInsets, rotate, zoomBy, setFocus, samplePixels, toScreen } from './render/scene.js';
 import { buildMap, topY } from './render/map.js';
 import { buildUnits } from './render/units.js';
@@ -51,6 +52,8 @@ const view = createView(canvas);
 const hud = createHud(document.getElementById('hud'));
 const dialogue = createDialogue(document.getElementById('hud'));
 const sfx = createSfx(storage()); // sound effects, D-021
+let speed = readSpeed(storage()); // game speed setting, D-023 (?fast=1 wins)
+if (!FAST) clock.speed = speed;
 
 const ctx = {
   view, canvas, hud, dialogue, labels, sfx,
@@ -82,6 +85,13 @@ const ctx = {
     hud.setSound(on);
     sfx.play('tap');
   },
+  cycleSpeed() {
+    speed = nextSpeed(speed);
+    writeSpeed(storage(), speed);
+    if (!FAST) clock.speed = speed;
+    hud.setSpeed(speedLabel(speed));
+    sfx.play('tap');
+  },
   rotate(step) { rotate(view, step); },
   zoom(f) { zoomBy(view, f); },
 };
@@ -95,6 +105,8 @@ hud.setCamera([
 hud.setDangerButton(() => ctx.toggleDanger());
 hud.setSoundButton(() => ctx.toggleSound());
 hud.setSound(!sfx.muted);
+hud.setSpeedButton(() => ctx.cycleSpeed());
+hud.setSpeed(speedLabel(speed));
 hud.onPress = () => sfx.play('tap');
 const showCorner = () => hud.setCorner(`v${VERSION} · seed ${run.seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
 showCorner();
@@ -302,6 +314,7 @@ window.TRPG = {
   results,
   version: VERSION,
   sound: () => sfx.info(),
+  speed: () => ({ setting: speed, clock: clock.speed }),
   get seed() { return run.seed; },
   tapTile: (x, y) => ctx.tap(x, y),
   hover: (x, y) => ctx.hover(x, y),

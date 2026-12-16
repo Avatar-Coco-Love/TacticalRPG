@@ -3,6 +3,13 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.5 — 2026-12-16 — Game speed button
+
+- A new "Speed" button next to Sound makes battles play faster: tap it to
+  go from Speed 1× (normal) to 2× (fast) to 4× (fastest) and back. Walking,
+  attacks, banners and foe turns all speed up.
+- The S key does the same. The game remembers your choice.
+
 ## 0.2.4 — 2026-12-16 — Workflow: Claude merges its own PRs
 
 - Nothing changes in the game. Claude now merges each PR itself once the
