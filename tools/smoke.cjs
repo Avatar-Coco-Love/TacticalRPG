@@ -1,11 +1,14 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays a whole battle (?auto=1) and that a phone can
-// tap through a hero move. `npm run smoke`. Prints one line per check.
+// tap through a hero move, then that the packed single-file playtest
+// (tools/playtest.js) runs the same from file:// under an inline-only CSP.
+// `npm run smoke`. Prints one line per check.
 'use strict';
 
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -110,6 +113,41 @@ async function phone(browser, base) {
   await page.close();
 }
 
+// § Packed playtest: dist/playtest.html with a CSP meta like the host's
+// (inline scripts only), opened via file://, with and without query params.
+
+async function packed(browser) {
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/playtest.js')], { stdio: 'ignore' });
+  const html = fs.readFileSync(path.join(ROOT, 'dist/playtest.html'), 'utf8').replace('<head>',
+    `<head>\n  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">`);
+  const file = path.join(ROOT, 'dist/playtest-csp.html');
+  fs.writeFileSync(file, html);
+  const url = `file://${file}`;
+
+  let page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  let errors = watchErrors(page, 'packed');
+  await page.goto(`${url}?auto=1&fast=1&seed=7`);
+  await page.waitForFunction(() => window.TRPG && window.TRPG.state && window.TRPG.state.round >= 2, null, { timeout: 15000 });
+  const px = await page.evaluate(() => window.TRPG.pixels());
+  const distinct = new Set(px.filter((p) => p[3] > 0).map((p) => p.slice(0, 3).join(','))).size;
+  check(distinct >= 4, 'packed: canvas is drawn under CSP', `${distinct} distinct colours`);
+  await page.waitForSelector('body[data-outcome]', { timeout: 120000 });
+  check(true, 'packed: auto battle finished', await page.evaluate(() => document.body.dataset.outcome));
+  check(!errors.length, 'packed: no console errors', errors.join(' | '));
+  await page.close();
+
+  page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  errors = watchErrors(page, 'packed-plain');
+  await page.goto(url);
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  await page.tap('.d-skip');
+  await page.waitForFunction(() => window.TRPG.mode === 'menu', null, { timeout: 15000 });
+  check(true, 'packed: no params plays normally (intro, then hero menu)');
+  await page.screenshot({ path: `${SHOTS}/packed-phone.png` });
+  check(!errors.length, 'packed: no console errors without params', errors.join(' | '));
+  await page.close();
+}
+
 // § Run
 
 (async () => {
@@ -120,6 +158,7 @@ async function phone(browser, base) {
   try {
     await desktop(browser, base);
     await phone(browser, base);
+    await packed(browser);
   } catch (e) {
     check(false, 'smoke run', e.message.split('\n')[0]);
   } finally {

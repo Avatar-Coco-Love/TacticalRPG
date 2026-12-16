@@ -16,8 +16,14 @@ model, font or sound files: everything is built in code.
   so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`.
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
+- `src/play/`: the turn controllers `src/main.js` hands each turn to:
+  `events.js` (plays rule events on the view, previews, turn order),
+  `hero.js` (the player's menu and picks), `foe.js` (AI turns).
 - `src/main.js`: the controller that joins them (modes, input, animation order).
 - `tests/`: unit tests, run by `npm test` (`node --test "tests/*.test.js"`). `tools/smoke.cjs`: headless Chromium check.
+- `tools/playtest.js` (`npm run playtest`): packs the game into one
+  self-contained file, `dist/playtest.html` (inline style and scripts, no
+  network), for playtest links. Tools only; the game itself has no build step.
 
 ## Core API (`src/core/battle.js`)
 
