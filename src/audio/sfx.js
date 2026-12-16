@@ -6,6 +6,7 @@
 // Reads events and plays sounds; never touches rules.
 
 import { readMuted, writeMuted } from './cues.js';
+import { makeRng, next } from '../core/rng.js';
 
 const VOLUME = 0.22; // master gain: modest
 const MIN_GAP = 0.04; // the same sound at most once per 40 ms
@@ -95,8 +96,9 @@ export function createSfx(storage) {
         out.connect(ac.destination);
         noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.6), ac.sampleRate);
         const d = noiseBuf.getChannelData(0);
-        // Noise only colours a sound, so Math.random is fine here (not a rule).
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        // Noise only colours a sound; it still uses the seeded rng (CLAUDE.md).
+        const rng = makeRng(0x5eed);
+        for (let i = 0; i < d.length; i++) d[i] = next(rng) * 2 - 1;
       }
       if (ac.state === 'suspended') {
         const p = ac.resume();
