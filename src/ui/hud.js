@@ -124,6 +124,23 @@ export function createHud(root) {
     return b;
   };
   hud.hideEnd = () => { end.className = 'end hidden'; };
+  // The same card with several buttons: [[label, cls, onClick], ...]. The
+  // first is the main one. Returns the buttons.
+  hud.showChoice = (title, sub, choices, kind = '') => {
+    end.className = `end ${kind}`;
+    end.innerHTML = '';
+    const card = el('div', 'end-card', end);
+    el('div', 'end-title', card, title);
+    el('div', 'end-sub', card, sub);
+    const row = el('div', 'end-row', card);
+    const bs = choices.map(([label, cls, fn], i) => {
+      const b = el('button', `btn ${i === 0 ? 'primary ' : ''}${cls}`, row, label);
+      b.addEventListener('click', () => { hud.hideEnd(); fn(); }, { once: true });
+      return b;
+    });
+    if (bs[0]) bs[0].focus();
+    return bs;
+  };
 
   // Space the HUD takes at the edges, so the map can fit between.
   hud.insets = () => {

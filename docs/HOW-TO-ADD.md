@@ -177,6 +177,10 @@ they are written in `CHAPTERS`:
 To jump straight to a battle while testing, add `?battle=battle-2` to the
 address.
 
+The game saves which step a player has reached (by chapter id and step
+number). If you rename a chapter or shorten its steps, an old save that no
+longer fits is simply ignored and the player starts over.
+
 ## Trying it out
 
 ```

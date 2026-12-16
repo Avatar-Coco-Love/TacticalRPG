@@ -78,3 +78,12 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
   two crossings 2 tiles wide: with one 1-tile crossing, a lone healer could
   out-heal the only foe who could reach her and the battle never ended.
   `tests/ai.test.js` now checks every battle ends.
+- **D-019 Save and load** (Claude's picks, D-002). One save slot in
+  `localStorage`, key `tacticalrpg.save.v1`, holding the chapter run
+  (seed, chapter, step, try) as JSON with a format number. Saved after
+  every step (a scene or a battle, won or lost), never mid-battle: leave
+  mid-battle and that battle starts over. With a save, the start shows a
+  "Welcome back" card: Continue, or New game (clears the save). A broken,
+  old-format or no-longer-fitting save is ignored. Finishing the chapter
+  clears it. `?battle=` ignores the save; `?auto=1` presses Continue.
+  Logic in `src/core/save.js` (storage passed in, pure, tested).
