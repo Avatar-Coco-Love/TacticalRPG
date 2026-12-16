@@ -19,6 +19,7 @@ replace it (Hero One, Bandit, Training Field and so on).
 | Database > Troops, battle events | `src/data/battles.js` |
 | Show Text events | `story/scenes.js` |
 | The order of events in your story | `story/chapters.js` |
+| Database > System > Sounds (SE) | `SOUNDS` in `src/audio/sfx.js` (made in code, no files) |
 
 Tip: open the file, find an entry that looks like what you want, copy it,
 and change it. Each file holds one big list (like `CLASSES = { ... }`);

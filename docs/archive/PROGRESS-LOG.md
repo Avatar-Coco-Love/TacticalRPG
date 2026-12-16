@@ -2,6 +2,9 @@
 
 Older entries from `docs/PROGRESS.md`, moved here word for word. Newest first.
 
+- **2026-12-16, 0.2.0, A chapter of battles.** D-017, D-018. Three battles
+  in a row with scenes between; lose and retry; two new placeholder maps.
+  Playtest: https://claude.ai/artifact/25BUYrVJ2BoQikMhE9BHHz
 - **2026-12-16, 0.1.2, Publishing fixed.** The Pages workflow ran Node 20,
   which can't expand `tests/*.test.js`; now Node 22.
 - **2026-12-16, 0.1.1, Play it online.** D-016. A GitHub Actions workflow

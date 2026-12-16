@@ -1,7 +1,7 @@
 // § Input: touch, mouse and keyboard → controller calls.
 // Tap/click = select a tile; mouse hover = cursor; right-click = cancel;
 // wheel/pinch = zoom. Keys: arrows (camera-relative), Enter/Space, Esc,
-// Q/E rotate, +/- zoom, D danger zones, 1-5 menu buttons.
+// Q/E rotate, +/- zoom, D danger zones, M sound on/off, 1-5 menu buttons.
 
 import { pickAll, screenDirs } from '../render/scene.js';
 
@@ -58,6 +58,8 @@ export function bindInput(ctx) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
+    // M works everywhere, scenes and cards too, like the button.
+    if (k === 'm' || k === 'M') { ctx.toggleSound(); return; }
     if (ctx.dialogue.key(k)) { e.preventDefault(); return; }
     const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     if (arrows[k]) {

@@ -98,3 +98,15 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
   a tapped foe first, then turns the button off; tapping empty ground
   clears a tapped foe. Colours: violet `0xb04cff`, blue-violet `0x7a5cff`.
   Logic in `src/core/threat.js` (pure, tested).
+- **D-021 Sound effects made in code** (Claude's picks, D-002). WebAudio
+  only, no sound files (D-001), no music. `src/audio/sfx.js` builds each
+  sound from oscillators and filtered noise with quick envelopes: tap
+  (buttons), select (board tap), step (per tile walked), hit, hitHard
+  (from behind), shot (arrow), zap (orb), heal (C-E-G chime), down (KO),
+  turnHero / turnFoe blips, victory and defeat stings. No miss sound: the
+  rules have no misses or blocks. Master volume 0.22; the same sound at
+  most once per 40 ms. The AudioContext starts on the first pointer or key
+  input; any failure means silence. Sound is on by default; a "Sound on /
+  Sound off" button after Danger (key M, works in scenes too) saves its
+  setting under `tacticalrpg.sound.v1`, apart from the save slot. Which
+  event makes which sound: `src/audio/cues.js` (pure, tested).

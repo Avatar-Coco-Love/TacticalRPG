@@ -19,6 +19,8 @@ import { clock, wait } from './render/anim.js';
 import { createHud } from './ui/hud.js';
 import { createDialogue } from './ui/dialogue.js';
 import { bindInput } from './ui/input.js';
+import { createSfx } from './audio/sfx.js';
+import { turnCue, outcomeCue } from './audio/cues.js';
 import { heroTurn } from './play/hero.js';
 import { aiTurn } from './play/foe.js';
 import { orderList, className } from './play/events.js';
@@ -48,14 +50,16 @@ const labels = document.getElementById('labels');
 const view = createView(canvas);
 const hud = createHud(document.getElementById('hud'));
 const dialogue = createDialogue(document.getElementById('hud'));
+const sfx = createSfx(storage()); // sound effects, D-021
 
 const ctx = {
-  view, canvas, hud, dialogue, labels,
+  view, canvas, hud, dialogue, labels, sfx,
   state: null, units: null, overlay: null, mapView: null,
   mode: 'boot', cursor: { x: 0, y: 0 }, handlers: {},
   danger: false, // show every foe's danger zone (D-020)
   tap(x, y) {
     ctx.cursor = { x, y };
+    if (ctx.handlers.tap) sfx.play('select');
     if (ctx.handlers.tap) ctx.handlers.tap(x, y);
   },
   hover(x, y, fromMouse) {
@@ -73,6 +77,11 @@ const ctx = {
     hud.setDanger(on);
     if (ctx.handlers.refresh) ctx.handlers.refresh();
   },
+  toggleSound(on = sfx.muted) {
+    sfx.setMuted(!on);
+    hud.setSound(on);
+    sfx.play('tap');
+  },
   rotate(step) { rotate(view, step); },
   zoom(f) { zoomBy(view, f); },
 };
@@ -84,6 +93,9 @@ hud.setCamera([
   ['−', 'Zoom out (-)', () => ctx.zoom(1 / 1.25)],
 ]);
 hud.setDangerButton(() => ctx.toggleDanger());
+hud.setSoundButton(() => ctx.toggleSound());
+hud.setSound(!sfx.muted);
+hud.onPress = () => sfx.play('tap');
 const showCorner = () => hud.setCorner(`v${VERSION} · seed ${run.seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
 showCorner();
 bindInput(ctx);
@@ -161,6 +173,7 @@ async function runBattle(battleId, battleSeed) {
     if (!u) break;
     refreshOrder();
     ctx.units.setActive(u.id);
+    sfx.play(turnCue(u.team));
     const h = topY(state.map, u.x, u.y) / 0.5;
     setFocus(view, u.x, u.y, h);
     ctx.cursor = { x: u.x, y: u.y };
@@ -186,6 +199,7 @@ async function runBattle(battleId, battleSeed) {
   const win = state.outcome === 'win';
   results.push({ battleId, outcome: state.outcome, round: state.round });
   document.body.dataset.outcome = state.outcome;
+  sfx.play(outcomeCue(state.outcome));
   await hud.banner(win ? 'Victory' : 'Defeat', '', 1.4, win ? 'win' : 'lose');
   await scene(win ? def.victory : def.defeat);
   return state.outcome;
@@ -287,6 +301,7 @@ window.TRPG = {
   get run() { return run; },
   results,
   version: VERSION,
+  sound: () => sfx.info(),
   get seed() { return run.seed; },
   tapTile: (x, y) => ctx.tap(x, y),
   hover: (x, y) => ctx.hover(x, y),

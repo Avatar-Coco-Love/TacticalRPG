@@ -22,7 +22,7 @@ function faceDir(dx, dy) {
 
 // § Walk along a path [[x, y], ...], hopping on height changes.
 
-export async function walk(fig, map, path) {
+export async function walk(fig, map, path, onStep) {
   const r = fig.root;
   for (let i = 1; i < path.length; i++) {
     const [ax, ay] = path[i - 1];
@@ -32,6 +32,7 @@ export async function walk(fig, map, path) {
     const y0 = r.rotation.y;
     const y1 = turnTo(y0, facingYaw(faceDir(bx - ax, by - ay)));
     const hop = Math.abs(h1 - h0) > 0.01 ? 0.35 + Math.abs(h1 - h0) * 0.5 : 0.08;
+    if (onStep) onStep(i);
     await tween(hop > 0.1 ? 0.3 : 0.2, (t) => {
       r.position.x = lerp(ax, bx, t);
       r.position.z = lerp(ay, by, t);

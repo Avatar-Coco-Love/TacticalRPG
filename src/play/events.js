@@ -6,16 +6,18 @@ import { CLASSES } from '../data/classes.js';
 import { unitById, isUp, previewAt } from '../core/battle.js';
 import { tileAt, inBounds, dist } from '../core/grid.js';
 import { wait } from '../render/anim.js';
+import { abilityCues } from '../audio/cues.js';
 import { walk, face, lunge, shot, sparkle, hitFlash, floatNumber, barTo, knockOut } from '../render/effects.js';
 
-// § Animate one event
+// § Animate one event (with its sounds, D-021)
 
 export async function playEvent(ctx, ev) {
   const { state, units, view } = ctx;
+  const sfx = ctx.sfx || { play() {} };
   const fig = units.get(ev.unitId);
   const u = unitById(state, ev.unitId);
   if (ev.type === 'move') {
-    await walk(fig, state.map, ev.path);
+    await walk(fig, state.map, ev.path, () => sfx.play('step'));
     await face(fig, u.facing);
   } else if (ev.type === 'undo') {
     units.sync();
@@ -23,6 +25,7 @@ export async function playEvent(ctx, ev) {
     const tf = units.get(ev.targetId);
     const t = unitById(state, ev.targetId);
     const ab = ABILITIES[ev.abilityId];
+    const cue = abilityCues(ev);
     await face(fig, u.facing);
     let motion = Promise.resolve();
     if (ab.kind === 'heal') {
@@ -33,9 +36,11 @@ export async function playEvent(ctx, ev) {
       await wait(0.14);
     } else {
       await lunge(fig, tf);
+      sfx.play(cue.launch);
       await shot(view, fig, tf, ev.abilityId === 'shoot' ? 'arrow' : 'orb');
     }
     if (ab.kind === 'heal') await sparkle(view, tf);
+    sfx.play(cue.impact);
     await Promise.all([
       motion,
       hitFlash(tf, ab.kind),
@@ -45,6 +50,7 @@ export async function playEvent(ctx, ev) {
     ]);
     if (ev.ko) {
       ctx.hud.setPreview(`${t.name} is down!`, 'ko');
+      sfx.play(cue.ko);
       await knockOut(tf);
     }
   }
