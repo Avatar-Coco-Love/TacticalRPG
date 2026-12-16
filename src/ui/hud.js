@@ -76,6 +76,17 @@ export function createHud(root) {
     soundBtn.setAttribute('aria-pressed', String(on));
   };
 
+  // § Speed button (D-023): says "Speed 1×", "Speed 2×" or "Speed 4×".
+  let speedBtn = null;
+  hud.setSpeedButton = (fn) => {
+    speedBtn = el('button', 'btn cam-btn speed-btn', cam, 'Speed 1×');
+    speedBtn.title = 'Game speed (S)';
+    speedBtn.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  };
+  hud.setSpeed = (label) => {
+    if (speedBtn) speedBtn.textContent = label;
+  };
+
   hud.setCorner = (text) => { corner.textContent = text; };
 
   // § Turn order: [{ id, name, team, current, round }]

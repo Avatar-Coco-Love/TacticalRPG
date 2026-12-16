@@ -1,7 +1,8 @@
 // § Input: touch, mouse and keyboard → controller calls.
 // Tap/click = select a tile; mouse hover = cursor; right-click = cancel;
 // wheel/pinch = zoom. Keys: arrows (camera-relative), Enter/Space, Esc,
-// Q/E rotate, +/- zoom, D danger zones, M sound on/off, 1-5 menu buttons.
+// Q/E rotate, +/- zoom, D danger zones, M sound on/off, S game speed,
+// 1-5 menu buttons.
 
 import { pickAll, screenDirs } from '../render/scene.js';
 
@@ -60,6 +61,8 @@ export function bindInput(ctx) {
     const k = e.key;
     // M works everywhere, scenes and cards too, like the button.
     if (k === 'm' || k === 'M') { ctx.toggleSound(); return; }
+    // S too: speed up a long scene or a foe's turn.
+    if (k === 's' || k === 'S') { ctx.cycleSpeed(); return; }
     if (ctx.dialogue.key(k)) { e.preventDefault(); return; }
     const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     if (arrows[k]) {
