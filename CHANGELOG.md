@@ -3,6 +3,15 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.1 — 2026-12-16 — Save and load
+
+- The game now remembers where you are in the chapter, on this phone or
+  computer, after every scene and battle.
+- Come back later and a card offers "Continue" (go on from where you were)
+  or "New game" (start over and forget the old place).
+- Leaving in the middle of a battle starts that battle again from the top.
+- Finishing the chapter clears the save.
+
 ## 0.2.0 — 2026-12-16 — A chapter of battles
 
 - The game is now a chapter: a scene, three battles in a row, and an ending

@@ -167,6 +167,8 @@ html, body {
 .end-title { font-size: 34px; font-weight: 800; color: #ffd84a; }
 .end-sub { margin: 6px 0 16px; opacity: 0.85; }
 .again { padding: 0 24px; font-size: 17px; }
+.end-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.end-row .btn { padding: 0 22px; font-size: 17px; min-height: 48px; }
 
 /* § Short landscape (phone on its side): HUD in side columns */
 @media (orientation: landscape) and (max-height: 500px) {

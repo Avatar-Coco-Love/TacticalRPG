@@ -1,14 +1,17 @@
 // § Controller: boots the view and HUD, then runs the chapter flow:
 // each step is a scene or a battle (intro → turns: hero menu | move | target
 // | busy/AI → outcome scene → card). Lose a battle to try it again.
-// Dev hooks: ?seed=, ?battle=<id> (start there), ?auto=1 (AI plays heroes
-// and presses the cards), ?fast=1, window.TRPG.
+// The place in the chapter is saved after each step (D-019); on start, a
+// save offers Continue or New game.
+// Dev hooks: ?seed=, ?battle=<id> (start there, ignoring the save),
+// ?auto=1 (AI plays heroes and presses the cards), ?fast=1, window.TRPG.
 
 import { VERSION } from './version.js';
 import { BATTLES } from './data/battles.js';
 import { SCENES } from '../story/scenes.js';
 import { createBattle, currentUnit, endTurn, reachable } from './core/battle.js';
 import { createRun, currentStep, chapterOf, upcomingBattle, battleNumber, battleSeed, finishStep } from './core/chapter.js';
+import { readSave, writeSave, clearSave } from './core/save.js';
 import { createView, setBounds, setInsets, rotate, zoomBy, setFocus, samplePixels, toScreen } from './render/scene.js';
 import { buildMap, topY } from './render/map.js';
 import { buildUnits } from './render/units.js';
@@ -74,7 +77,8 @@ hud.setCamera([
   ['+', 'Zoom in (+)', () => ctx.zoom(1.25)],
   ['−', 'Zoom out (-)', () => ctx.zoom(1 / 1.25)],
 ]);
-hud.setCorner(`v${VERSION} · seed ${seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
+const showCorner = () => hud.setCorner(`v${VERSION} · seed ${run.seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
+showCorner();
 bindInput(ctx);
 
 // Keep the map clear of the HUD (eased so it never jumps).
@@ -199,6 +203,7 @@ async function runChapters() {
     if (step.scene) {
       await scene(step.scene);
       finishStep(run, 'seen');
+      save();
       continue;
     }
     const { n, of } = battleNumber(run);
@@ -212,12 +217,52 @@ async function runChapters() {
         'Try again', 'lose', true);
     }
     finishStep(run, outcome);
+    save();
   }
   document.body.dataset.chapter = 'done';
   await card('The end (for now)', 'Every chapter so far is done. More story comes later.',
     'Play again', 'win', false);
   run = createRun(seed);
+  showCorner();
   start();
+}
+
+// § Save slot (D-019): localStorage, wrapped so a blocked storage only
+// means no saving.
+
+function storage() {
+  try { return window.localStorage; } catch { return null; }
+}
+
+function save() {
+  writeSave(storage(), run, VERSION);
+}
+
+// On start: with a save (and no ?battle=), a card offers Continue or New
+// game. New game clears the save. ?auto=1 presses Continue.
+function boot() {
+  const saved = START_BATTLE ? null : readSave(storage());
+  if (!saved) { start(); return; }
+  const next = upcomingBattle(saved);
+  if (next) setupBattle(next, battleSeed(saved));
+  const { n, of } = battleNumber(saved);
+  const where = n ? `Battle ${n} of ${of}` : 'Between battles';
+  ctx.mode = 'start';
+  hud.bottom.classList.add('hidden');
+  const go = (fresh) => {
+    hud.bottom.classList.remove('hidden');
+    if (fresh) {
+      clearSave(storage());
+      ctx.state = null; // the map shown was the save's
+    } else {
+      run = saved;
+      showCorner();
+    }
+    start();
+  };
+  const [cont] = hud.showChoice('Welcome back', `${chapterOf(saved).title} · ${where}`,
+    [['Continue', 'continue', () => go(false)], ['New game', 'new-game', () => go(true)]]);
+  if (AUTO) setTimeout(() => { if (cont.isConnected && !cont.closest('.hidden')) cont.click(); }, 1500);
 }
 
 function start() {
@@ -235,7 +280,7 @@ window.TRPG = {
   get run() { return run; },
   results,
   version: VERSION,
-  seed,
+  get seed() { return run.seed; },
   tapTile: (x, y) => ctx.tap(x, y),
   hover: (x, y) => ctx.hover(x, y),
   cancel: () => ctx.cancel(),
@@ -247,4 +292,4 @@ window.TRPG = {
   wait,
 };
 
-start();
+boot();

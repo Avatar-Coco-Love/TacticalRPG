@@ -14,7 +14,7 @@ model, font or sound files: everything is built in code.
   `classes.js`, `abilities.js`, `battles.js`. Adding content = editing data.
 - `src/core/`: the rules. Pure functions over plain data. No DOM, no Three.js,
   so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`,
-  `chapter.js`.
+  `chapter.js`, `save.js`.
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:
@@ -71,6 +71,15 @@ or at that battle. `currentStep(run)` (null when done), `upcomingBattle`,
 try). `finishStep(run, outcome)` → `'retry'` (a lost battle stays),
 `'next'`, `'chapter'` or `'done'`. `src/main.js` plays the steps; the URL
 `?battle=battle-2` starts there.
+
+## Save (`src/core/save.js`, D-019)
+
+One slot, `localStorage` key `SAVE_KEY` (`tacticalrpg.save.v1`):
+`{ format, version, run }`. `encodeSave(run)` / `decodeSave(text)` (null
+for anything broken, old or not fitting `story/chapters.js`);
+`readSave(storage)`, `writeSave(storage, run)` (a done run clears),
+`clearSave(storage)` take any localStorage-like object, never throw.
+`src/main.js` saves after each `finishStep` and shows Continue / New game.
 
 ## Rules (battles, D-008 to D-015)
 

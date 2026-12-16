@@ -2,5 +2,8 @@
 
 Older entries from `docs/PROGRESS.md`, moved here word for word. Newest first.
 
+- **2026-12-16, 0.1.1, Play it online.** D-016. A GitHub Actions workflow
+  publishes the game to https://avatar-coco-love.github.io/TacticalRPG/
+  on every push to `main` (the 404 was Pages waiting for a workflow).
 - **2026-12-16, 0.1.0, The first battle.** D-001 to D-015. The project
   starts: docs, rules, data and the first 3D battle.

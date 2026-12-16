@@ -1,6 +1,6 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
 // the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
-// tap through a hero move, then that the packed single-file playtest
+// tap through a hero move, that a save offers Continue after a reload, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
 'use strict';
@@ -13,6 +13,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHOTS = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'trpg-shots');
+const SAVE_KEY = 'tacticalrpg.save.v1'; // src/core/save.js
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 // § Tiny static server on a free port
@@ -81,6 +82,7 @@ async function desktop(browser, base) {
   const results = await page.evaluate(() => window.TRPG.results.map((r) => `${r.battleId} ${r.outcome}`));
   const won = new Set(results.filter((r) => r.endsWith('win')).map((r) => r.split(' ')[0]));
   check(won.size >= 3, 'desktop: auto played the whole chapter', results.join(', '));
+  check(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY) === null, 'desktop: finished chapter clears the save');
   await page.waitForSelector('.end:not(.hidden) .again', { timeout: 20000 });
   check(await page.$eval('.end .again', (b) => b.textContent) === 'Play again', 'desktop: last card says Play again');
   await page.screenshot({ path: `${SHOTS}/chapter-end.png` });
@@ -132,6 +134,56 @@ async function phone(browser, base) {
   await page.close();
 }
 
+// § Save and load (D-019): the game saves between steps; a reload with a
+// save shows Continue / New game; a broken save is ignored.
+
+async function saves(browser, base) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  });
+  const errors = watchErrors(page, 'save');
+  const url = `${base}/?seed=11`;
+  await page.goto(url);
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  check(!(await page.$('.end:not(.hidden)')), 'save: no start card without a save');
+  await skipToMenu(page); // the opening scene ends: step 1 is saved
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), SAVE_KEY);
+  check(!!saved && saved.run.step === 1 && saved.run.seed === 11, 'save: saved after the opening scene',
+    saved ? JSON.stringify(saved.run) : 'none');
+  // Pretend battle 1 was won: the save is at step 2.
+  await page.evaluate((k) => {
+    const d = JSON.parse(localStorage.getItem(k));
+    d.run.step = 2;
+    localStorage.setItem(k, JSON.stringify(d));
+  }, SAVE_KEY);
+  await page.reload();
+  await page.waitForSelector('.end:not(.hidden) .continue', { timeout: 15000 });
+  const labels = await page.$$eval('.end .end-row .btn', (bs) => bs.map((b) => {
+    const r = b.getBoundingClientRect();
+    return `${b.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`;
+  }));
+  check(labels.length === 2 && labels[0].startsWith('Continue') && labels[1].startsWith('New game'),
+    'save: reload shows Continue and New game', labels.join(', '));
+  await page.screenshot({ path: `${SHOTS}/save-start-card.png` });
+  await page.tap('.end .continue');
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  const run = await page.evaluate(() => ({ ...window.TRPG.run, battle: window.TRPG.state.battleId }));
+  check(run.step === 2 && run.seed === 11 && run.battle === 'battle-2', 'save: Continue resumes at battle 2',
+    JSON.stringify(run));
+  await page.reload();
+  await page.waitForSelector('.end:not(.hidden) .new-game', { timeout: 15000 });
+  await page.tap('.end .new-game');
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  const fresh = await page.evaluate((k) => ({ step: window.TRPG.run.step, save: localStorage.getItem(k) }), SAVE_KEY);
+  check(fresh.step === 0 && fresh.save === null, 'save: New game starts over and clears the save', JSON.stringify(fresh));
+  await page.evaluate((k) => localStorage.setItem(k, '{broken'), SAVE_KEY);
+  await page.reload();
+  await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
+  check(!(await page.$('.end:not(.hidden)')), 'save: a broken save is ignored');
+  check(!errors.length, 'save: no console errors', errors.join(' | '));
+  await page.close();
+}
+
 // § Packed playtest: dist/playtest.html with a CSP meta like the host's
 // (inline scripts only), opened via file://, with and without query params.
 
@@ -176,6 +228,7 @@ async function packed(browser) {
   try {
     await desktop(browser, base);
     await phone(browser, base);
+    await saves(browser, base);
     await packed(browser);
   } catch (e) {
     check(false, 'smoke run', e.message.split('\n')[0]);
