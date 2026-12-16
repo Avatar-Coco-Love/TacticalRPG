@@ -11,6 +11,7 @@ answers the question.
 | `docs/PROGRESS.md` | Version, Next up, waiting on the owner, last log | Start of every conversation |
 | `docs/PR-CHECKLIST.md` | What every PR updates and checks | Before making or updating a PR |
 | `docs/DECISIONS.md` | Settled choices, D-xxx, dated | When a choice is in doubt; grep an ID |
+| `docs/archive/` | Older log entries and stage 0.1 decisions, word for word | When an old ID or entry is needed |
 | `docs/OPEN-QUESTIONS.md` | Choices waiting on the owner, Q-xxx | Planning; when something is missing |
 | `docs/TECH.md` | Code layout, core API, battle rules | Before changing code or rules |
 | `docs/GLOSSARY.md` | Words used, and the placeholder names | Naming things; touching story |

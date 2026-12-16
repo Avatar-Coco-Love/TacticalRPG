@@ -7,60 +7,7 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
 
 ## Stage 0.1 (2026-12-16)
 
-- **D-001 Web 3D with Three.js.** Three.js vendored in `vendor/` (MIT), no
-  build step, no asset files; phone first, plus PC. Rejected: plain Canvas
-  2D (not 3D); Godot (harder to test from here, no play-from-a-link).
-- **D-002 Reins.** Story, characters, names and world: Owner only (the
-  friend's family story). Claude never invents story; placeholders are
-  marked "placeholder" and live in `story/`. Everything else (code, look,
-  numbers, UI, layout of placeholder maps): Claude decides and lists every
-  pick in the PR and handoff, so the owner can change any with one line.
-  The owner can take any area back with one line.
-- **D-003 First milestone:** one small 3D battle, 3 heroes against 3 foes
-  on a height map.
-- **D-004 Story comes later** from the friend. Until then, placeholders;
-  the story files are made easy for him to fill in himself
-  (`docs/HOW-TO-ADD.md`).
-- **D-005 Workflow like the owner's other games:** `CLAUDE.md`,
-  `docs/PROGRESS.md` with one Next up, a decisions log, open questions, a
-  changelog, a PR checklist; small PRs; tests with `node --test`; a
-  headless smoke test with Playwright.
-- **D-006 Built for handoff from day one:** data separate from the engine,
-  and a guide for adding characters, classes, maps, battles and scenes.
-- **D-007 Version scheme `0.<stage>.<step>`.** Stage 0.1 = the first
-  battle; the first version is 0.1.0. The version lives in
-  `src/version.js` and matches the top of `CHANGELOG.md`.
-- **D-008 Turn order by speed, per round.** Every round each unit acts
-  once, fastest first (ties: heroes first, then list order); down units are
-  skipped. Rejected for now: phase turns (all heroes, then all foes) and a
-  charge-time clock. Could revisit (Q-002).
-- **D-009 A turn = move once and act once,** in either order, or wait. A
-  move can be undone until the unit acts.
-- **D-010 Movement:** up to `move` steps in 4 directions. Each step needs a
-  walkable tile and a height change of at most `jump`. Units may pass
-  allies but not foes, and must end on an empty tile.
-- **D-011 Range and damage.** Range counts steps (Manhattan); melee (max
-  range 1) also needs a height difference of at most 2. Damage =
-  `stat × power − def ÷ 2`, at least 1; ×1.2 from higher ground, ×0.9 from
-  lower; ×1.5 from behind, ×1.2 from the side; then ×0.9 to ×1.1 random
-  (seeded); rounded. Heal = `mag × power`, same random, capped at max HP.
-- **D-012 Win and lose:** win when all foes are down; lose when all heroes
-  are down.
-- **D-013 Facing is automatic:** a unit turns toward where it moved and
-  toward whom it acts on. Choosing facing at the end of a turn is open
-  (Q-001).
-- **D-014 Balance tuned by AI against AI.** The first battle was played
-  AI vs AI over 200 seeds: heroes win about 56%, in about 25 turns. To get
-  there: healer hp 30, def 5, mag 12; brute hp 46, atk 15, def 6. Numbers
-  are Claude's picks; the owner's playtest can move them.
-- **D-015 The archer has only Shoot** (range 2 to 4), so it can't hit a
-  foe right next to it. A deliberate weakness: archers must keep their
-  distance. Open to change (for example, a weak close attack).
-- **D-016 Hosting on GitHub Pages** (answers Q-007). The owner made the repo
-  public and set Pages to deploy from GitHub Actions. The workflow
-  `.github/workflows/pages.yml` runs `npm test`, then publishes only the
-  game files (`index.html`, `style.css`, `src/`, `story/`, `vendor/`) on
-  every push to `main`. Address: https://avatar-coco-love.github.io/TacticalRPG/
+D-001 to D-016 are in `docs/archive/DECISIONS-0.1.md`, word for word.
 
 ## Stage 0.2 (2026-12-16)
 
@@ -110,3 +57,11 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
   Sound off" button after Danger (key M, works in scenes too) saves its
   setting under `tacticalrpg.sound.v1`, apart from the save slot. Which
   event makes which sound: `src/audio/cues.js` (pure, tested).
+- **D-022 Claude merges its own PRs** (the owner's call, 2026-12-16;
+  changes the PR rule of D-005). Claude opens each PR, checks that
+  `npm test` and `npm run smoke` pass, merges it into `main`, and goes on
+  to the next. Subagents do broad work to keep context small. Questions
+  for the owner go in `docs/OPEN-QUESTIONS.md` or AskUserQuestion; the
+  owner checks in from time to time. The owner can take merging back with
+  one line. The stage 0.1 decisions moved to `docs/archive/DECISIONS-0.1.md`
+  (DECISIONS.md was near its 8 KB cap).

@@ -42,7 +42,7 @@ their own answer. Plain words; explain a technical term the first time.
 ## Start of every conversation
 
 1. Pull the latest `main` (`git fetch origin`, start from `origin/main`).
-   If a PR is still open, ask whether to merge, update or close it.
+   If a PR is still open, finish it: update and merge it (D-022).
 2. Read `docs/PROGRESS.md`. It says the version, the one **Next up** item
    and what is waiting on the owner.
 3. Read only the docs that Next up names. `docs/INDEX.md` lists every doc.
@@ -83,8 +83,8 @@ their own answer. Plain words; explain a technical term the first time.
 
 ## PRs (read `docs/PR-CHECKLIST.md` first)
 
-- Never push to `main`. One topic per PR, small PRs. Merging is the
-  owner's call.
+- Never push to `main`. One topic per PR, small PRs. Claude merges its own
+  PRs once tests and smoke pass (D-022); the owner can take that back.
 - Every PR updates `docs/PROGRESS.md`, `CHANGELOG.md`, `docs/DECISIONS.md`
   (when something was settled) and bumps the version in `src/version.js`
   (`0.<stage>.<step>`, D-007).
