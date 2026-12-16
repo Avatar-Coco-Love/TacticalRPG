@@ -27,7 +27,7 @@ scenes, smoke test, Pages link (D-001 to D-016).
 ## Log (last 3)
 - **2026-12-16, 0.2.2, See where foes can reach.** D-020. Tap a foe to see
   the tiles it could walk to or hit; a "Danger" button (key D) shows all
-  foes' reach. Playtest: (link in PR)
+  foes' reach. Playtest: https://claude.ai/artifact/A93SvZeSQqHx6vfRCY7RiF
 - **2026-12-16, 0.2.1, Save and load.** D-019. The place in the chapter is
   saved after every step; a "Welcome back" card offers Continue or New game.
   Playtest: https://claude.ai/artifact/B4gmgXPELdto4Yd2eg7vky
