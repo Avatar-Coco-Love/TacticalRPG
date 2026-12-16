@@ -14,7 +14,7 @@ model, font or sound files: everything is built in code.
   `classes.js`, `abilities.js`, `battles.js`. Adding content = editing data.
 - `src/core/`: the rules. Pure functions over plain data. No DOM, no Three.js,
   so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`,
-  `chapter.js`, `save.js`.
+  `chapter.js`, `save.js`, `threat.js`.
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:
@@ -60,6 +60,18 @@ A unit with `hp <= 0` is down: it stays in `units`, takes no turns, blocks nothi
 - `ai.planTurn(state)` → `{ move: {x,y}|null, ability: {id, targetId}|null }`
   for the current unit (works for either team). Deterministic.
 - `ai.runTurn(state)` → events of that whole turn (plan, move, act, end).
+
+- `threat.threatTiles(state, unit)` → `[{ x, y, move }]`: tiles the unit
+  could walk to (`move: true`) or hit with a damage ability from any of
+  them, from where everyone stands now; walkable tiles only.
+  `threat.threatZone(state, team = 'foe')`: the union for a team (D-020).
+
+## Highlights (`src/render/map.js`)
+
+`overlay.set([{ x, y, kind }])` tints tile tops; `kind` is a `COLORS` key:
+`move` blue, `range`/`target` red, `heal`/`healTarget` green, `danger`
+violet and `moveDanger` blue-violet (D-020). `overlay.shown()` returns the
+list (tests read it via `TRPG.highlights()`).
 
 ## Chapter flow (`src/core/chapter.js`, D-017)
 

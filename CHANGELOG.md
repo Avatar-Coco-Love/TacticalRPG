@@ -3,6 +3,15 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.2 — 2026-12-16 — See where foes can reach
+
+- On your turn, tap or click a foe to see its stats and, tinted violet,
+  every tile it could walk to or hit on its next turn.
+- The new "Danger" button (or the D key) shows where all the foes still
+  standing can reach. While it is on, tiles you could move to that are in
+  danger turn blue-violet.
+- Tap empty ground or press Esc to clear it.
+
 ## 0.2.1 — 2026-12-16 — Save and load
 
 - The game now remembers where you are in the chapter, on this phone or

@@ -87,3 +87,14 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
   old-format or no-longer-fitting save is ignored. Finishing the chapter
   clears it. `?battle=` ignores the save; `?auto=1` presses Continue.
   Logic in `src/core/save.js` (storage passed in, pure, tested).
+- **D-020 Foe danger zones** (Claude's picks, D-002). On the player's
+  menu, tapping a foe shows its stats and its danger tiles: every tile it
+  could walk to, plus every tile it could hit from there with a damage
+  ability (heals don't count), from where everyone stands now. Only tiles
+  a unit can stand on are tinted. A "Danger" button by the camera buttons
+  (key D) shows the union for all standing foes; it stays on across turns
+  and battles, is not saved, and shows on the menu and the move picker
+  (move tiles in danger turn blue-violet), not while targeting. Esc clears
+  a tapped foe first, then turns the button off; tapping empty ground
+  clears a tapped foe. Colours: violet `0xb04cff`, blue-violet `0x7a5cff`.
+  Logic in `src/core/threat.js` (pure, tested).

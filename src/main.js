@@ -53,6 +53,7 @@ const ctx = {
   view, canvas, hud, dialogue, labels,
   state: null, units: null, overlay: null, mapView: null,
   mode: 'boot', cursor: { x: 0, y: 0 }, handlers: {},
+  danger: false, // show every foe's danger zone (D-020)
   tap(x, y) {
     ctx.cursor = { x, y };
     if (ctx.handlers.tap) ctx.handlers.tap(x, y);
@@ -67,6 +68,11 @@ const ctx = {
     const want = ctx.handlers.wants;
     return (want && list.find((t) => want(t.x, t.y))) || list[0] || null;
   },
+  toggleDanger(on = !ctx.danger) {
+    ctx.danger = on;
+    hud.setDanger(on);
+    if (ctx.handlers.refresh) ctx.handlers.refresh();
+  },
   rotate(step) { rotate(view, step); },
   zoom(f) { zoomBy(view, f); },
 };
@@ -77,6 +83,7 @@ hud.setCamera([
   ['+', 'Zoom in (+)', () => ctx.zoom(1.25)],
   ['−', 'Zoom out (-)', () => ctx.zoom(1 / 1.25)],
 ]);
+hud.setDangerButton(() => ctx.toggleDanger());
 const showCorner = () => hud.setCorner(`v${VERSION} · seed ${run.seed}${AUTO ? ' · auto' : ''}${FAST ? ' · fast' : ''}`);
 showCorner();
 bindInput(ctx);
@@ -289,6 +296,7 @@ window.TRPG = {
   reachable: () => reachable(ctx.state, currentUnit(ctx.state)).map(({ x, y, cost }) => ({ x, y, cost })),
   tileScreen: (x, y) => toScreen(view, x, topY(ctx.state.map, x, y), y),
   get debug() { return ctx.debug; },
+  highlights: () => (ctx.overlay ? ctx.overlay.shown() : []),
   wait,
 };
 

@@ -2,6 +2,8 @@
 
 Older entries from `docs/PROGRESS.md`, moved here word for word. Newest first.
 
+- **2026-12-16, 0.1.2, Publishing fixed.** The Pages workflow ran Node 20,
+  which can't expand `tests/*.test.js`; now Node 22.
 - **2026-12-16, 0.1.1, Play it online.** D-016. A GitHub Actions workflow
   publishes the game to https://avatar-coco-love.github.io/TacticalRPG/
   on every push to `main` (the 404 was Pages waiting for a workflow).
