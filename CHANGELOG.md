@@ -3,6 +3,18 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.2.0 — 2026-12-16 — A chapter of battles
+
+- The game is now a chapter: a scene, three battles in a row, and an ending
+  scene. Each battle has its own scenes before and after.
+- Two new battles: archers holding a ridge, and brutes guarding a river
+  ford.
+- After a win, a card says which battle of the chapter you won and leads on
+  to the next. Lose, and you try that battle again.
+- At the end of the chapter, "Play again" starts it over.
+- The chapter, its scenes, and the new map and battle names are all
+  placeholders until the real story arrives.
+
 ## 0.1.2 — 2026-12-16 — Publishing fixed
 
 - The publish step now uses the same Node version as the tests need (22),

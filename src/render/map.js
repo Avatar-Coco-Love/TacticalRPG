@@ -102,7 +102,15 @@ export function buildMap(view, map) {
   view.scene.add(group);
   view.pickables.push(...tiles);
   const overlay = makeOverlay(view, map);
-  return { group, tiles, overlay, map };
+  return {
+    group, tiles, overlay, map,
+    // Takes this map out of the scene, so another battle's map can go in.
+    dispose() {
+      view.scene.remove(group);
+      for (const t of tiles) view.pickables.splice(view.pickables.indexOf(t), 1);
+      overlay.dispose();
+    },
+  };
 }
 
 // § Overlays
@@ -126,14 +134,15 @@ function makeOverlay(view, map) {
   cursor.visible = false;
   view.scene.add(cursor);
   let pulse = 0;
-  view.onFrame.push((dt) => {
+  const onFrame = (dt) => {
     pulse += dt;
     cursorMat.opacity = 0.75 + Math.sin(pulse * 6) * 0.25;
     for (let i = 0; i < used; i++) {
       const m = pool[i];
       m.material.opacity = m.userData.base * (0.85 + Math.sin(pulse * 3) * 0.15);
     }
-  });
+  };
+  view.onFrame.push(onFrame);
 
   function quad() {
     if (used < pool.length) return pool[used++];
@@ -159,6 +168,11 @@ function makeOverlay(view, map) {
       for (let i = used; i < pool.length; i++) pool[i].visible = false;
     },
     clear() { this.set([]); },
+    dispose() {
+      view.scene.remove(group);
+      view.scene.remove(cursor);
+      view.onFrame.splice(view.onFrame.indexOf(onFrame), 1);
+    },
     cursor(x, y, color = 0xffffff) {
       if (x == null) { cursor.visible = false; return; }
       cursor.visible = true;

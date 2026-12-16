@@ -192,3 +192,4 @@ html, body {
   .dialogue { min-height: 90px; }
 }
 @media (max-width: 420px) { .b-main { font-size: 22px; } }
+.end.lose .end-title { color: #ff8a7a; }

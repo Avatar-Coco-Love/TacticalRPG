@@ -61,3 +61,20 @@ decision answers a question, cite it ("answers Q-00x") and delete the Q.
   `.github/workflows/pages.yml` runs `npm test`, then publishes only the
   game files (`index.html`, `style.css`, `src/`, `story/`, `vendor/`) on
   every push to `main`. Address: https://avatar-coco-love.github.io/TacticalRPG/
+
+## Stage 0.2 (2026-12-16)
+
+- **D-017 Stage 0.2 = a chapter of battles** (the owner's pick over
+  exploration, leveling, save and load). `story/chapters.js` lists chapters;
+  each is a list of steps, `{ scene }` or `{ battle }`, played in order by
+  `src/core/chapter.js`. Claude's picks: lose a battle and you retry it with
+  a new seed (no game over); every battle starts at full HP; a card after
+  each battle ("Next battle" / "Try again"); "Play again" at the end starts
+  over; the chapter order lives in `story/` because it is story. Placeholder
+  chapter: opening scene, battles 1 to 3, closing scene.
+- **D-018 Battles 2 and 3, tuned by AI against AI** (200 seeds, like
+  D-014): Ridge, a swordfighter and two archers on high ground, heroes win
+  about 58%; River Ford, two brutes and an archer, about 48%. The ford has
+  two crossings 2 tiles wide: with one 1-tile crossing, a lone healer could
+  out-heal the only foe who could reach her and the battle never ended.
+  `tests/ai.test.js` now checks every battle ends.

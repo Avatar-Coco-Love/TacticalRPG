@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'dist', 'playtest.html');
 const THREE_FILE = 'vendor/three.module.min.js';
-const SEARCH = 'A turn-based tactical RPG battle on a small 3D isometric grid. Three heroes face three foes; move, attack and heal across hills, water and stone, using height and facing for bonus damage. Built in code with Three.js, plays with touch, mouse or keyboard.';
+const SEARCH = 'A turn-based tactical RPG on small 3D isometric grids: a chapter of three battles with scenes between. Three heroes face bandits; move, attack and heal across hills, water and stone, using height and facing for bonus damage. Built in code with Three.js, plays with touch, mouse or keyboard.';
 
 // § modules: read each file once, deps before the files that use them
 const IMPORT = /^import\s*(\{[^}]*\}|\*\s*as\s+\w+)\s*from\s*'([^']+)';?[ \t]*$/gm;

@@ -4,17 +4,21 @@ import { createBattle, currentUnit } from '../src/core/battle.js';
 import * as ai from '../src/core/ai.js';
 import { arena } from './helpers.js';
 
-function play(seed) {
-  const s = createBattle('battle-1', seed);
+import { BATTLES } from '../src/data/battles.js';
+
+function play(seed, battleId = 'battle-1') {
+  const s = createBattle(battleId, seed);
   let n = 0;
   while (!s.outcome && n < 200) { ai.runTurn(s); n++; }
   return s;
 }
 
-test('AI vs AI finishes for seeds 1..20', () => {
-  for (let seed = 1; seed <= 20; seed++) {
-    const s = play(seed);
-    assert.ok(s.outcome === 'win' || s.outcome === 'lose', `seed ${seed}`);
+test('AI vs AI finishes every battle for seeds 1..20 (no stalemates)', () => {
+  for (const id of Object.keys(BATTLES)) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = play(seed, id);
+      assert.ok(s.outcome === 'win' || s.outcome === 'lose', `${id} seed ${seed}`);
+    }
   }
 });
 

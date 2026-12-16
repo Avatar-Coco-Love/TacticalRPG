@@ -21,6 +21,8 @@ Words used in the game and the docs, so everyone means the same thing.
   ×1.2.
 - **Down:** a unit at 0 HP. It stays on the map but takes no turns and
   blocks nothing.
+- **Chapter:** a run of scenes and battles played in order. Lose a battle
+  and you try it again; win and the next step starts.
 - **Placeholder:** a stand-in name, character or line of story, used until
   the friend's real story arrives. Always marked "placeholder".
 
@@ -30,4 +32,5 @@ All of these are **placeholders**, to be replaced by the friend's story:
 
 - **Hero One**, **Hero Two**, **Hero Three**: the three heroes.
 - **Bandit**, **Bandit Archer**, **Brute**: the three foes.
-- **Training Field**: the first battle's map.
+- **Training Field**, **Ridge**, **River Ford**: the battles and their maps.
+- **Chapter 1**: the first chapter.
