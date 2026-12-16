@@ -1,0 +1,15 @@
+# Changelog
+
+Newest first. One entry per PR, in player words. The version at the top
+must match `src/version.js` (D-007).
+
+## 0.1.0 — 2026-12-16 — The first battle
+
+- A small 3D battle: three heroes against three foes on a hilly field.
+- Units take turns by speed; the turn order is shown on screen.
+- On your turn, move and act in either order, and undo a move until you act.
+- High ground hits harder, and so does striking from the side or behind.
+- Foes think for themselves and fight back.
+- A short scene before the battle and after it.
+- Plays with touch, mouse or keyboard; turn the camera with Q and E.
+- All names and story are placeholders until the real story arrives.

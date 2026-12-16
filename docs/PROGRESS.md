@@ -1,0 +1,34 @@
+# Progress
+
+**Start every conversation here.** Keep this file under 4 KB: one
+"Next up", and only the last 3 log entries (older ones move to
+`docs/archive/PROGRESS-LOG.md`).
+
+**Version:** 0.1.0 · **Stage:** 0.1, the first battle (D-003, D-007)
+
+## Next up
+After the first PR (0.1.0) merges: the owner plays the battle (a
+playtest), then plan stage 0.2 with the owner. Options to offer:
+- an exploration map to walk around between battles (Q-004);
+- more battles and a chapter flow;
+- save and load;
+- classes and leveling (Q-003).
+
+## Waiting on the owner
+- Play the first battle and say what feels off.
+- The friend's story, whenever it is ready (D-004).
+- Whether to make the repo public so GitHub Pages can host it (Q-007).
+
+## Stage 0.1: the first battle
+- [x] Rules for the first battle (D-008 to D-012)
+- [x] Data: tiles, map, classes, abilities, battle, placeholder story
+- [ ] 3D view of the height map and units
+- [ ] HUD: turn order, unit info, action menu
+- [ ] Enemy AI
+- [ ] Intro and victory scenes
+- [ ] Smoke test (headless browser)
+- [ ] Playtest page
+
+## Log (last 3)
+- **2026-12-16, 0.1.0, The first battle.** D-001 to D-013. The project
+  starts: docs, rules, data and the first 3D battle.
