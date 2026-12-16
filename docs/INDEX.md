@@ -15,5 +15,5 @@ answers the question.
 | `docs/TECH.md` | Code layout, core API, battle rules | Before changing code or rules |
 | `docs/GLOSSARY.md` | Words used, and the placeholder names | Naming things; touching story |
 | `docs/VISION.md` | The four pillars | Planning a stage; weighing a big choice |
-| `docs/HOW-TO-ADD.md` | The friend's guide to adding content | Adding characters, classes, maps, battles, scenes |
+| `docs/HOW-TO-ADD.md` | The friend's guide to adding content | Adding characters, classes, maps, battles, scenes, chapters |
 | `docs/INDEX.md` | This list | When CLAUDE.md's table isn't enough |

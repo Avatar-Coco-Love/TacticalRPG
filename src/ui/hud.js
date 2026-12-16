@@ -111,15 +111,17 @@ export function createHud(root) {
   };
 
   // § End screen
-  hud.showEnd = (title, sub, onAgain) => {
-    end.className = 'end';
+  // A card with a title, a line and one button (class "again" for tests).
+  hud.showEnd = (title, sub, label, onClick, kind = '') => {
+    end.className = `end ${kind}`;
     end.innerHTML = '';
     const card = el('div', 'end-card', end);
     el('div', 'end-title', card, title);
     el('div', 'end-sub', card, sub);
-    const b = el('button', 'btn primary again', card, 'Play again');
-    b.addEventListener('click', onAgain);
+    const b = el('button', 'btn primary again', card, label);
+    b.addEventListener('click', () => { hud.hideEnd(); onClick(); }, { once: true });
     b.focus();
+    return b;
   };
   hud.hideEnd = () => { end.className = 'end hidden'; };
 

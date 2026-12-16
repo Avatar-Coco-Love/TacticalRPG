@@ -18,6 +18,7 @@ replace it (Hero One, Bandit, Training Field and so on).
 | Maps (the map editor) | `src/data/maps.js` |
 | Database > Troops, battle events | `src/data/battles.js` |
 | Show Text events | `story/scenes.js` |
+| The order of events in your story | `story/chapters.js` |
 
 Tip: open the file, find an entry that looks like what you want, copy it,
 and change it. Each file holds one big list (like `CLASSES = { ... }`);
@@ -152,6 +153,29 @@ dialogue box:
 `speaker` is the name shown in the box. Lines spoken by a character still
 marked `placeholder: true` keep `(placeholder)` in the text; once your
 character is real, write whatever you like.
+
+## Chapters (the order of play): `story/chapters.js`
+
+A chapter is a list of steps played one after another: a `scene` shows a
+scene, a `battle` plays a battle (with its own intro, victory and defeat
+scenes). Lose a battle and you try it again. Chapters play in the order
+they are written in `CHAPTERS`:
+
+```js
+  'chapter-1': {
+    id: 'chapter-1',
+    title: 'Chapter 1 (placeholder)',
+    steps: [
+      { scene: 'chapter-1-start' },
+      { battle: 'battle-1' },
+      { battle: 'battle-2' },
+      { scene: 'chapter-1-end' },
+    ],
+  },
+```
+
+To jump straight to a battle while testing, add `?battle=battle-2` to the
+address.
 
 ## Trying it out
 

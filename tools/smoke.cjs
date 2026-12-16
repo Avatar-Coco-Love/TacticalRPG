@@ -1,5 +1,5 @@
 // § Smoke test: serves the repo, opens headless Chromium, and checks that
-// the game boots, draws, plays a whole battle (?auto=1) and that a phone can
+// the game boots, draws, plays the whole chapter (?auto=1) and that a phone can
 // tap through a hero move, then that the packed single-file playtest
 // (tools/playtest.js) runs the same from file:// under an inline-only CSP.
 // `npm run smoke`. Prints one line per check.
@@ -12,7 +12,7 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const SHOTS = process.env.SHOTS || '/tmp/claude-0/s/290481661953/scratchpad/shots';
+const SHOTS = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'trpg-shots');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
 // § Tiny static server on a free port
@@ -47,6 +47,17 @@ function watchErrors(page, label) {
   return errors;
 }
 
+// Skips scenes (tapping Skip) until the hero menu is up.
+async function skipToMenu(page) {
+  for (let i = 0; i < 100; i++) {
+    if (await page.evaluate(() => window.TRPG && window.TRPG.mode === 'menu')) return;
+    const skip = await page.$('.dialogue:not(.hidden) .d-skip');
+    if (skip) await skip.tap().catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  throw new Error('hero menu never came up');
+}
+
 async function desktop(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const errors = watchErrors(page, 'desktop');
@@ -60,14 +71,23 @@ async function desktop(browser, base) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/desktop-battle.png` });
   await page.waitForSelector('body[data-outcome]', { timeout: 120000 });
-  const outcome = await page.evaluate(() => document.body.dataset.outcome);
-  check(outcome === 'win' || outcome === 'lose', 'desktop: auto battle finished', outcome);
+  const outcome = await page.evaluate(() => window.TRPG.results[0] && window.TRPG.results[0].outcome);
+  check(outcome === 'win' || outcome === 'lose', 'desktop: first auto battle finished', outcome);
   await page.waitForSelector('.end:not(.hidden) .again', { timeout: 20000 });
-  check(true, 'desktop: end screen with Play again');
+  check(true, 'desktop: card after the battle', await page.$eval('.end .again', (b) => b.textContent));
   await page.screenshot({ path: `${SHOTS}/end-screen.png` });
+  // ?auto=1 presses the cards itself, retrying lost battles, to the chapter's end.
+  await page.waitForSelector('body[data-chapter="done"]', { timeout: 600000 });
+  const results = await page.evaluate(() => window.TRPG.results.map((r) => `${r.battleId} ${r.outcome}`));
+  const won = new Set(results.filter((r) => r.endsWith('win')).map((r) => r.split(' ')[0]));
+  check(won.size >= 3, 'desktop: auto played the whole chapter', results.join(', '));
+  await page.waitForSelector('.end:not(.hidden) .again', { timeout: 20000 });
+  check(await page.$eval('.end .again', (b) => b.textContent) === 'Play again', 'desktop: last card says Play again');
+  await page.screenshot({ path: `${SHOTS}/chapter-end.png` });
   await page.click('.end .again');
-  await page.waitForFunction(() => !document.body.dataset.outcome && window.TRPG.state.round >= 1, null, { timeout: 10000 });
-  check(true, 'desktop: Play again starts a new battle');
+  await page.waitForFunction(() => !document.body.dataset.chapter && window.TRPG.state.battleId === 'battle-1'
+    && window.TRPG.state.round >= 1 && window.TRPG.run.step <= 1, null, { timeout: 20000 });
+  check(true, 'desktop: Play again starts the chapter over');
   check(!errors.length, 'desktop: no console errors', errors.join(' | '));
   await page.close();
 }
@@ -79,9 +99,8 @@ async function phone(browser, base) {
   const errors = watchErrors(page, 'phone');
   await page.goto(`${base}/?seed=7`);
   await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
-  await page.tap('.d-skip');
-  check(true, 'phone: intro skipped');
-  await page.waitForFunction(() => window.TRPG.mode === 'menu', null, { timeout: 15000 });
+  await skipToMenu(page);
+  check(true, 'phone: scenes skipped, hero menu up');
   const boxes = await page.$$eval('.actions .btn', (bs) => bs.map((b) => {
     const r = b.getBoundingClientRect();
     return { w: r.width, h: r.height, vis: r.width > 0 && r.bottom <= innerHeight && r.top >= 0, t: b.dataset.action };
@@ -140,8 +159,7 @@ async function packed(browser) {
   errors = watchErrors(page, 'packed-plain');
   await page.goto(url);
   await page.waitForSelector('.dialogue:not(.hidden) .d-skip', { timeout: 15000 });
-  await page.tap('.d-skip');
-  await page.waitForFunction(() => window.TRPG.mode === 'menu', null, { timeout: 15000 });
+  await skipToMenu(page);
   check(true, 'packed: no params plays normally (intro, then hero menu)');
   await page.screenshot({ path: `${SHOTS}/packed-phone.png` });
   check(!errors.length, 'packed: no console errors without params', errors.join(' | '));

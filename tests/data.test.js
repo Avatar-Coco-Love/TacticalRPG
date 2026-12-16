@@ -9,6 +9,7 @@ import { BATTLES } from '../src/data/battles.js';
 import { TILE_TYPES } from '../src/data/tiles.js';
 import { CHARACTERS } from '../story/characters.js';
 import { SCENES } from '../story/scenes.js';
+import { CHAPTERS } from '../story/chapters.js';
 import { buildMap, walkable, inBounds, key } from '../src/core/grid.js';
 import { reachable } from '../src/core/battle.js';
 
@@ -171,6 +172,24 @@ test('battles: map, scenes, characters, classes exist; units on free walkable ti
         if (seen.has(key(u.x, u.y))) p.push(`${f}: ${who} and ${seen.get(key(u.x, u.y))} both stand at ${at}`);
         seen.set(key(u.x, u.y), who);
       }
+    }
+  });
+});
+
+test('chapters: every step is one scene or one battle that exists', () => {
+  noProblems((p) => {
+    idsMatch(p, 'story/chapters.js', CHAPTERS);
+    if (!Object.keys(CHAPTERS).length) p.push('story/chapters.js needs at least one chapter');
+    for (const [id, c] of Object.entries(CHAPTERS)) {
+      const f = `story/chapters.js: chapter "${id}"`;
+      if (!c.title) p.push(`${f} needs a title`);
+      if (!c.steps?.length) { p.push(`${f} needs at least one step`); continue; }
+      c.steps.forEach((s, i) => {
+        const at = `${f} step ${i + 1}`;
+        if (!!s.scene === !!s.battle) p.push(`${at} must have either "scene" or "battle", not both or neither`);
+        else if (s.scene && !SCENES[s.scene]) p.push(`${at} has scene "${s.scene}", which is not in story/scenes.js`);
+        else if (s.battle && !BATTLES[s.battle]) p.push(`${at} has battle "${s.battle}", which is not in src/data/battles.js`);
+      });
     }
   });
 });

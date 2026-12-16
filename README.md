@@ -4,8 +4,9 @@ An adventure RPG with tactical grid battles in 3D, right in the browser.
 A small party travels through a story and fights turn-based battles on
 hilly isometric maps, where high ground, facing and turn order all matter.
 It plays on a phone or a PC from a link, with nothing to install. This is
-version 0.1: one small battle, three heroes against three foes. The story
-is coming later; for now every name is a placeholder.
+version 0.2: a chapter of three battles with scenes between them, three
+heroes against bandits. The story is coming later; for now every name is a
+placeholder.
 
 ## Play it locally
 
@@ -32,7 +33,7 @@ npm run smoke    # headless browser check (Playwright)
 
 | Folder | What is in it |
 |---|---|
-| `story/` | The story: characters and scenes (placeholders for now) |
+| `story/` | The story: characters, scenes, chapters (placeholders for now) |
 | `src/data/` | Game data: tiles, maps, classes, abilities, battles |
 | `src/core/` | The rules, as pure logic (tested with `node --test`) |
 | `src/render/` | The 3D view (Three.js) |

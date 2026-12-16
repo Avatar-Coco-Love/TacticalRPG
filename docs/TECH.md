@@ -13,7 +13,8 @@ model, font or sound files: everything is built in code.
 - `src/data/`: game data as plain objects: `tiles.js`, `maps.js`,
   `classes.js`, `abilities.js`, `battles.js`. Adding content = editing data.
 - `src/core/`: the rules. Pure functions over plain data. No DOM, no Three.js,
-  so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`.
+  so `node --test` can run them. `rng.js`, `grid.js`, `battle.js`, `ai.js`,
+  `chapter.js`.
 - `src/render/`: the 3D view (Three.js). Reads state, never changes rules.
 - `src/ui/`: the HTML overlay (menus, turn order, dialogue box).
 - `src/play/`: the turn controllers `src/main.js` hands each turn to:
@@ -60,7 +61,18 @@ A unit with `hp <= 0` is down: it stays in `units`, takes no turns, blocks nothi
   for the current unit (works for either team). Deterministic.
 - `ai.runTurn(state)` → events of that whole turn (plan, move, act, end).
 
-## Rules (first battle, D-008 to D-015)
+## Chapter flow (`src/core/chapter.js`, D-017)
+
+A run is `{ seed, chapterId, step, attempt, done }` over `story/chapters.js`
+(chapters play in the order written; each is a list of `{ scene }` or
+`{ battle }` steps). `createRun(seed, battleId?)` starts at the first step
+or at that battle. `currentStep(run)` (null when done), `upcomingBattle`,
+`battleNumber` → `{ n, of }`, `battleSeed(run)` (new per battle and per
+try). `finishStep(run, outcome)` → `'retry'` (a lost battle stays),
+`'next'`, `'chapter'` or `'done'`. `src/main.js` plays the steps; the URL
+`?battle=battle-2` starts there.
+
+## Rules (battles, D-008 to D-015)
 
 - Turn order: every round, units act once, fastest `speed` first (ties:
   heroes first, then list order). Down units are skipped.

@@ -1,11 +1,14 @@
-// § Controller: boots the view and HUD, then runs the flow
-// scene → battle (hero menu | move | target | busy/AI) → outcome scene → end.
-// Dev hooks: ?seed=, ?auto=1 (AI plays heroes), ?fast=1, window.TRPG.
+// § Controller: boots the view and HUD, then runs the chapter flow:
+// each step is a scene or a battle (intro → turns: hero menu | move | target
+// | busy/AI → outcome scene → card). Lose a battle to try it again.
+// Dev hooks: ?seed=, ?battle=<id> (start there), ?auto=1 (AI plays heroes
+// and presses the cards), ?fast=1, window.TRPG.
 
 import { VERSION } from './version.js';
 import { BATTLES } from './data/battles.js';
 import { SCENES } from '../story/scenes.js';
 import { createBattle, currentUnit, endTurn, reachable } from './core/battle.js';
+import { createRun, currentStep, chapterOf, upcomingBattle, battleNumber, battleSeed, finishStep } from './core/chapter.js';
 import { createView, setBounds, setInsets, rotate, zoomBy, setFocus, samplePixels, toScreen } from './render/scene.js';
 import { buildMap, topY } from './render/map.js';
 import { buildUnits } from './render/units.js';
@@ -22,10 +25,18 @@ import { orderList, className } from './play/events.js';
 const params = new URLSearchParams(location.search);
 const AUTO = params.get('auto') === '1';
 const FAST = params.get('fast') === '1';
-const BATTLE_ID = 'battle-1';
+const START_BATTLE = params.get('battle');
 let seed = Number.parseInt(params.get('seed'), 10);
 if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1e6);
 if (FAST) clock.speed = 10;
+const results = []; // { battleId, outcome, round } of every battle played
+let run;
+try {
+  run = createRun(seed, START_BATTLE);
+} catch (err) {
+  console.warn(`${err.message}; starting from the beginning`);
+  run = createRun(seed);
+}
 
 // § Boot
 
@@ -81,10 +92,14 @@ view.onFrame.push(() => {
 
 // § Battle setup
 
-function setupBattle() {
+function setupBattle(battleId, battleSeed) {
   if (ctx.units) ctx.units.dispose();
-  ctx.state = createBattle(BATTLE_ID, seed);
+  ctx.state = createBattle(battleId, battleSeed);
   const { map } = ctx.state;
+  if (ctx.mapView && ctx.mapView.map.id !== map.id) {
+    ctx.mapView.dispose();
+    ctx.mapView = null;
+  }
   if (!ctx.mapView) {
     ctx.mapView = buildMap(view, map);
     ctx.overlay = ctx.mapView.overlay;
@@ -95,6 +110,7 @@ function setupBattle() {
   ctx.overlay.cursor(null);
   delete document.body.dataset.outcome;
   hud.hideEnd();
+  hud.setOrder([]);
 }
 
 function refreshOrder() {
@@ -102,19 +118,32 @@ function refreshOrder() {
 }
 
 function scene(id) {
+  ctx.mode = 'scene';
   hud.bottom.classList.add('hidden');
   return dialogue.play(SCENES[id], { auto: FAST }).then(() => hud.bottom.classList.remove('hidden'));
 }
 
-// § Main flow
+// A card with one button; resolves when it is pressed. In ?auto=1 it
+// presses itself, except on the last card (so a test can press it).
+function card(title, sub, label, kind, autoPress) {
+  ctx.mode = 'end';
+  hud.bottom.classList.add('hidden');
+  return new Promise((resolve) => {
+    const b = hud.showEnd(title, sub, label, () => { hud.bottom.classList.remove('hidden'); resolve(); }, kind);
+    if (AUTO && autoPress) setTimeout(() => { if (b.isConnected) b.click(); }, 1500);
+  });
+}
 
-async function runBattle() {
-  setupBattle();
-  const def = BATTLES[BATTLE_ID];
+// § One battle: intro scene, turns, outcome scene. Returns 'win' or 'lose'.
+
+async function runBattle(battleId, battleSeed) {
+  if (!ctx.state || ctx.state.battleId !== battleId || ctx.state.outcome) setupBattle(battleId, battleSeed);
+  const def = BATTLES[battleId];
   const { state } = ctx;
-  refreshOrder();
-  ctx.mode = 'scene';
+  const { n, of } = battleNumber(run);
   await scene(def.intro);
+  refreshOrder();
+  await hud.banner(def.name, of > 1 ? `Battle ${n} of ${of}` : '', 1.2, 'round');
   let round = 0;
   while (!state.outcome) {
     const u = currentUnit(state);
@@ -137,11 +166,6 @@ async function runBattle() {
     }
     endTurn(state);
   }
-  await finishBattle(def);
-}
-
-async function finishBattle(def) {
-  const { state } = ctx;
   ctx.mode = 'end';
   ctx.units.setActive(null);
   ctx.handlers = {};
@@ -149,19 +173,55 @@ async function finishBattle(def) {
   hud.setPreview(null);
   hud.setOrder([]);
   const win = state.outcome === 'win';
+  results.push({ battleId, outcome: state.outcome, round: state.round });
   document.body.dataset.outcome = state.outcome;
   await hud.banner(win ? 'Victory' : 'Defeat', '', 1.4, win ? 'win' : 'lose');
-  ctx.mode = 'scene';
   await scene(win ? def.victory : def.defeat);
-  ctx.mode = 'end';
-  hud.bottom.classList.add('hidden');
-  hud.showEnd(win ? 'Victory' : 'Defeat',
-    `${win ? 'The field is clear' : 'Your party fell'} in round ${state.round}.`,
-    () => { hud.bottom.classList.remove('hidden'); start(); });
+  return state.outcome;
+}
+
+// § The chapter flow (D-017): steps of story/chapters.js in order.
+
+async function runChapters() {
+  delete document.body.dataset.chapter;
+  let shownTitle = null;
+  for (;;) {
+    const step = currentStep(run);
+    if (!step) break;
+    const chapter = chapterOf(run);
+    // Show the next battle's map behind scenes, so they never play on an empty view.
+    const next = upcomingBattle(run);
+    if (next && (!ctx.state || ctx.state.battleId !== next || ctx.state.outcome)) setupBattle(next, battleSeed(run));
+    if (shownTitle !== chapter.id) {
+      shownTitle = chapter.id;
+      await hud.banner(chapter.title, '', 1.6, 'round');
+    }
+    if (step.scene) {
+      await scene(step.scene);
+      finishStep(run, 'seen');
+      continue;
+    }
+    const { n, of } = battleNumber(run);
+    const outcome = await runBattle(step.battle, battleSeed(run));
+    const lastBattle = n === of;
+    if (outcome === 'win') {
+      await card('Victory', `Battle ${n} of ${of} won in round ${ctx.state.round}.`,
+        lastBattle ? 'Continue' : 'Next battle', 'win', true);
+    } else {
+      await card('Defeat', `Your party fell in round ${ctx.state.round}. Try this battle again.`,
+        'Try again', 'lose', true);
+    }
+    finishStep(run, outcome);
+  }
+  document.body.dataset.chapter = 'done';
+  await card('The end (for now)', 'Every chapter so far is done. More story comes later.',
+    'Play again', 'win', false);
+  run = createRun(seed);
+  start();
 }
 
 function start() {
-  runBattle().catch((err) => {
+  runChapters().catch((err) => {
     console.error(err);
     hud.banner('Something went wrong', String(err.message || err), 5, 'lose');
   });
@@ -172,6 +232,8 @@ function start() {
 window.TRPG = {
   get state() { return ctx.state; },
   get mode() { return ctx.mode; },
+  get run() { return run; },
+  results,
   version: VERSION,
   seed,
   tapTile: (x, y) => ctx.tap(x, y),
