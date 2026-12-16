@@ -30,7 +30,7 @@ scenes, smoke test, Pages link (D-001 to D-016).
   foes' reach. Playtest: (link in PR)
 - **2026-12-16, 0.2.1, Save and load.** D-019. The place in the chapter is
   saved after every step; a "Welcome back" card offers Continue or New game.
-  Playtest: (link in PR)
+  Playtest: https://claude.ai/artifact/B4gmgXPELdto4Yd2eg7vky
 - **2026-12-16, 0.2.0, A chapter of battles.** D-017, D-018. Three battles
   in a row with scenes between; lose and retry; two new placeholder maps.
   Playtest: https://claude.ai/artifact/25BUYrVJ2BoQikMhE9BHHz
