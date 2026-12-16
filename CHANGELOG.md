@@ -3,6 +3,11 @@
 Newest first. One entry per PR, in player words. The version at the top
 must match `src/version.js` (D-007).
 
+## 0.1.2 — 2026-12-16 — Publishing fixed
+
+- The publish step now uses the same Node version as the tests need (22),
+  so the online link actually updates.
+
 ## 0.1.1 — 2026-12-16 — Play it online
 
 - The game is published to GitHub Pages every time `main` changes, so the
